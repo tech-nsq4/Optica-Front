@@ -8,13 +8,18 @@ interface Props {
   onFull:  () => void;
 }
 
+interface DuplicateCustomer {
+  name: string;
+}
+
 export function QuickAddModal({ onClose, onFull }: Props) {
   const [name,  setName]  = useState("");
   const [phone, setPhone] = useState("");
   const [saved, setSaved] = useState(false);
+  const [duplicate, _setDuplicate] = useState<DuplicateCustomer | null>(null);
 
   // TODO: Check for duplicate phone in real customers from API
-  const duplicate = null;
+  // _setDuplicate will be used when API lookup is implemented
 
   function handleSave() {
     if (!name.trim() || !phone.trim() || duplicate) return;
@@ -70,7 +75,7 @@ export function QuickAddModal({ onClose, onFull }: Props) {
           <div className="mx-5 mb-4 flex items-start gap-3 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3">
             <AlertCircle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
             <p className="text-xs text-amber-700 text-right leading-relaxed">
-              يوجد عميل بنفس الجوال: <span className="font-bold">{duplicate.name}</span>.{" "}
+              يوجد عميل بنفس الجوال: <span className="font-bold">{duplicate?.name ?? 'عميل موجود'}</span>.{" "}
               <button onClick={onClose} className="underline font-semibold cursor-pointer hover:text-amber-900 transition">
                 افتح ملفه بدل إنشاء ملف مكرر.
               </button>

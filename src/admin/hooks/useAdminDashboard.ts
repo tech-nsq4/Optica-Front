@@ -35,7 +35,7 @@ export function useAdminSalesSeries(days: number) {
   
   return useQuery({
     queryKey: ["admin", "dashboard", "sales", days, branchId],
-    queryFn:  () => adminDashboardService.getSales(days, branchId),
+    queryFn:  () => adminDashboardService.getSales(days, branchId ?? undefined),
     enabled: !!branchId,
     staleTime: 1000 * 60 * 5,
   });

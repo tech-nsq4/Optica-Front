@@ -50,7 +50,7 @@ export function PackagesPage() {
     {
       label: "المشتركون",
       render: (p: Plan) => {
-        const { total, active, trial } = p.subscribers;
+        const { total = 0, active = 0, trial = 0 } = p.subscribers ?? {};
         return `${total} (${active} نشط · ${trial} تجربة)`;
       },
     },
@@ -69,7 +69,7 @@ export function PackagesPage() {
     ...featuresList.map(f => ({
       label: f.label,
       render: (p: Plan) => {
-        const feats = p.features as Record<string, boolean>;
+        const feats = p.features ?? {};
         return feats[f.key]
           ? <span className="text-emerald-500 font-bold text-base">✓</span>
           : <span className="text-slate-300">—</span>;

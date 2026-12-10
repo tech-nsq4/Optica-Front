@@ -27,10 +27,8 @@ export function AdminNavbar({ onMobileMenuClick }: AdminNavbarProps) {
   const [showNotif, setShowNotif] = useState(false);
   const [showUser, setShowUser] = useState(false);
   const [notifCount, setNotifCount] = useState(6);
-  const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null);
 
-  const selectedBranch =
-    branches.find((b) => b.id === selectedBranchId) ?? branches[0];
+  const selectedBranch = branches[0];
 
   function closeAll() {
     setShowNotif(false);

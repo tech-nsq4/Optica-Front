@@ -41,9 +41,7 @@ export interface InventoryProduct {
   brand_id: number;
   name: string;
   attributes: InventoryAttributes;
-  /** بالهللة — اقسم على 100 للعرض */
   cost: number;
-  /** بالهللة — اقسم على 100 للعرض */
   price: number;
   currency: string;
   vat_category: string;
@@ -136,11 +134,12 @@ export const inventoryService = {
   },
 
   /** GET /subscriber/products — all products regardless of stock */
-  products: (params?: { q?: string; category?: string; page?: number }) => {
+  products: (params?: { q?: string; category?: string; page?: number; branch_id?: number }) => {
     const query = new URLSearchParams();
     if (params?.q)        query.set("q",        params.q);
     if (params?.category) query.set("category", params.category);
     if (params?.page && params.page > 1) query.set("page", String(params.page));
+    if (params?.branch_id) query.set("branch_id", String(params.branch_id));
     const qs = query.toString();
     return api.get<{ message: string; data: { products: InventoryProduct[] } }>(
       `subscriber/products${qs ? `?${qs}` : ""}`

@@ -4,9 +4,7 @@ import { cn } from "@/shared/lib/utils";
 import { CURRENCY, dateStr, greetingText, focusRing, moneyFromHalalas } from "./shared";
 import type { DashboardData } from "@/admin/services/dashboard.service";
 
-const fmt = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
+// (Removed unused fmt function - Use moneyFromHalalas from shared instead)
 
 type Tone = "indigo" | "emerald" | "amber" | "slate";
 

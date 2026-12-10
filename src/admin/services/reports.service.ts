@@ -191,8 +191,6 @@ export const reportsService = {
     if (params?.branch_ids?.length) {
       params.branch_ids.forEach(id => qs.append("branch_ids[]", String(id)));
     }
-    return api.get<Blob>(`subscriber/reports/export?${qs}`, {
-      responseType: "blob",
-    });
+    return api.getBlob(`subscriber/reports/export?${qs}`);
   },
 };

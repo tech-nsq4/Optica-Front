@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { usePOSCustomers, usePOSPrescriptions } from "@/admin/hooks/usePOS";
 import type { POSCustomer } from "@/admin/services/pos.service";
 

@@ -12,6 +12,12 @@ export interface Plan {
   sms_quota: number;
   is_public: boolean;
   is_active: boolean;
+  subscribers?: {
+    total: number;
+    active: number;
+    trial: number;
+  };
+  features?: Record<string, boolean>;
 }
 
 export interface PlansResponse {

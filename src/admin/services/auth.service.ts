@@ -32,6 +32,8 @@ export interface SubscriberUser {
     id: number;
     key: string;
     name: string;
+    is_owner?: boolean;
+    permissions?: string[];
   };
   permissions?: string[];
   created_at: string;

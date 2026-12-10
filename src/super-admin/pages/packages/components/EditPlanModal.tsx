@@ -37,7 +37,7 @@ export function EditPlanModal({ plan, onClose }: Props) {
   const [users,     setUsers]     = useState(plan?.user_limit  != null ? String(plan.user_limit)  : "");
   const [sms,       setSms]       = useState(plan ? String(plan.sms_quota) : "");
   const [feats,     setFeats]     = useState<Record<string, boolean>>(
-    plan?.features as Record<string, boolean> ?? {}
+    plan?.features ?? {}
   );
   const [error, setError] = useState("");
 

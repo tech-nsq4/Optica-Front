@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronDown, Check, Plus } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import type { POSCustomer } from "@/admin/services/pos.service";
-import { labelCls, inputCls } from "./helpers/constants";
+import { labelCls } from "./helpers/constants";
 import { warnCls } from "./helpers/utils";
 
 interface Props {

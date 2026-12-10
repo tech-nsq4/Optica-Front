@@ -7,7 +7,6 @@ import { useAdminBranches } from "@/admin/hooks/useBranches";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/services/api";
 import type { Branch } from "@/admin/services/branches.service";
-import { useAppStore } from "@/shared/store/useAppStore";
 
 // ─── ZATCA status map ─────────────────────────────────────────────────────────
 
@@ -152,7 +151,6 @@ function BranchModal({ branch, onClose }: { branch: Branch | null; onClose: () =
 
 export function BranchesTab() {
   const { data, isLoading } = useAdminBranches();
-  const { adminUser } = useAppStore();
   const branches = data?.data.branches ?? [];
   
   // We'll need to fetch subscription info to get the real limit

@@ -1,12 +1,12 @@
 import { cn } from "@/shared/lib/utils";
-import type { POSLab } from "@/admin/services/pos.service";
+import type { Lab } from "@/admin/services/pos.service";
 import { inputCls, labelCls, LENS_TYPES, COATINGS } from "./helpers/constants";
 import { warnCls } from "./helpers/utils";
 
 interface Props {
   madeToOrder: boolean;
   setMadeToOrder: (val: boolean) => void;
-  labs: POSLab[];
+  labs: Lab[];
   labId: number | null;
   setLabId: (id: number | null) => void;
   dueDate: string;

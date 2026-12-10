@@ -7,7 +7,6 @@ import { useAdminInsurers } from "@/admin/hooks/useInsurers";
 export function useCustomersPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
-  const [filterInsurance, setFilterInsurance] = useState("");
   const [filterB2B, setFilterB2B] = useState(false);
   const [showBranchDrop, setShowBranchDrop] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
@@ -16,7 +15,6 @@ export function useCustomersPage() {
 
   const { data, isLoading } = useCustomers({
     q: debouncedSearch,
-    insurance: filterInsurance || undefined,
     b2b: filterB2B || undefined,
     page,
     per_page: 25,

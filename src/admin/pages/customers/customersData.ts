@@ -9,7 +9,7 @@ export type ContactChannel = "واتساب" | "SMS" | "بريد إلكتروني
 export type InsuranceStatus = "ساري" | "منتهية" | "لا يوجد";
 
 export interface InsurancePolicy {
-  company: InsuranceCo;
+  company: string;
   policyNo: string;
   memberNo: string;
   tier: CustomerTier;

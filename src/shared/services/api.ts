@@ -100,6 +100,18 @@ export const api = {
       ...init,
       headers: defaultHeaders(path, init?.headers),
     }).then((res) => handleResponse<T>(res)),
+
+  getBlob: (path: string, init?: RequestInit): Promise<Blob> =>
+    fetch(`${BASE_URL}${path}`, {
+      method: "GET",
+      ...init,
+      headers: defaultHeaders(path, init?.headers),
+    }).then((res) => {
+      if (!res.ok) {
+        throw new ApiError(res.status, res.statusText, "Download failed");
+      }
+      return res.blob();
+    }),
 };
 
 export { ApiError };

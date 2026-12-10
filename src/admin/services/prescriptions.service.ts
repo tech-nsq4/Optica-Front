@@ -189,7 +189,5 @@ export const prescriptionsService = {
     api.post<PrescriptionResponse>(`subscriber/prescriptions/${id}/amend`, payload),
 
   print: (id: number) =>
-    api.get<Blob>(`subscriber/prescriptions/${id}/print`, {
-      responseType: "blob",
-    }),
+    api.getBlob(`subscriber/prescriptions/${id}/print`),
 };

@@ -27,7 +27,7 @@ export function OrderCard({ order, status, onMove }: Props) {
     updateStage.mutate(
       { orderId: order.id, payload: { stage: localToApiStage(to) as never } },
       {
-        onError: (error) => {
+        onError: () => {
           onMove?.(order.id, status);
         },
       },
