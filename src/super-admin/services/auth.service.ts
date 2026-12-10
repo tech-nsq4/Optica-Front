@@ -10,11 +10,9 @@ export interface LoginPayload {
 export interface LoginResponse {
   message: string;
   data: {
-    // two-factor مطلوب
     requires_two_factor?: boolean;
     challenge_token?: string;
     expires_at?: string;
-    // login مباشر بدون two-factor
     token?: string;
     token_type?: string;
     admin?: AdminUser;

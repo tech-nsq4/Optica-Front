@@ -1,0 +1,82 @@
+﻿[
+    {
+        "Timestamp":  "2026-12-10 08:53:37",
+        "Method":  "GET",
+        "Endpoint":  "/admin/health",
+        "Description":  "System health check",
+        "StatusCode":  401,
+        "Success":  false,
+        "Response":  "{\"message\":\"Unauthenticated.\"}",
+        "Error":  "The remote server returned an error: (401) Unauthorized."
+    },
+    {
+        "Timestamp":  "2026-12-10 08:53:38",
+        "Method":  "POST",
+        "Endpoint":  "/admin/auth/login",
+        "Description":  "Super admin login with invalid credentials",
+        "StatusCode":  422,
+        "Success":  false,
+        "Response":  "{\"message\":\"These credentials do not match our records.\",\"errors\":{\"email\":[\"These credentials do not match our records.\"]}}",
+        "Error":  "The remote server returned an error: (422) Unprocessable Content."
+    },
+    {
+        "Timestamp":  "2026-12-10 08:53:39",
+        "Method":  "POST",
+        "Endpoint":  "/subscriber/auth/login",
+        "Description":  "Admin login with invalid credentials",
+        "StatusCode":  422,
+        "Success":  false,
+        "Response":  "{\"message\":\"The phone or password is incorrect.\",\"errors\":{\"phone\":[\"The phone or password is incorrect.\"]}}",
+        "Error":  "The remote server returned an error: (422) Unprocessable Content."
+    },
+    {
+        "Timestamp":  "2026-12-10 08:53:40",
+        "Method":  "GET",
+        "Endpoint":  "/subscriber/auth/signup/slug-available?slug=test-store-12345",
+        "Description":  "Check if slug is available",
+        "StatusCode":  200,
+        "Success":  true,
+        "Response":  "{\"message\":\"Slug availability checked.\",\"data\":{\"slug\":\"test-store-12345\",\"available\":true}}",
+        "Error":  null
+    },
+    {
+        "Timestamp":  "2026-12-10 08:53:41",
+        "Method":  "POST",
+        "Endpoint":  "/subscriber/auth/signup/account",
+        "Description":  "Request signup OTP",
+        "StatusCode":  200,
+        "Success":  true,
+        "Response":  "{\"message\":\"If the phone is valid, a verification code has been sent.\",\"data\":{\"sent\":true,\"challenge_token\":\"OdwCCbNT4J0ydvbAzmRs0n0MFPtlpi5eoNTv5BUcJ1gQNeCAuSwFtilO19IzJIrF\",\"expires_at\":\"2026-12-10T07:03:42+00:00\"}}",
+        "Error":  null
+    },
+    {
+        "Timestamp":  "2026-12-10 08:53:42",
+        "Method":  "POST",
+        "Endpoint":  "/subscriber/auth/password/otp",
+        "Description":  "Request password reset OTP",
+        "StatusCode":  200,
+        "Success":  true,
+        "Response":  "{\"message\":\"If the phone is registered, a verification code has been sent.\",\"data\":{\"sent\":true,\"expires_at\":\"2026-12-10T07:03:43+00:00\"}}",
+        "Error":  null
+    },
+    {
+        "Timestamp":  "2026-12-10 08:53:43",
+        "Method":  "GET",
+        "Endpoint":  "/admin/cities?active_only=true",
+        "Description":  "Get list of cities",
+        "StatusCode":  401,
+        "Success":  false,
+        "Response":  "{\"message\":\"Unauthenticated.\"}",
+        "Error":  "The remote server returned an error: (401) Unauthorized."
+    },
+    {
+        "Timestamp":  "2026-12-10 08:53:43",
+        "Method":  "GET",
+        "Endpoint":  "/subscriber/labs",
+        "Description":  "Get list of labs",
+        "StatusCode":  401,
+        "Success":  false,
+        "Response":  "{\"message\":\"Unauthenticated.\"}",
+        "Error":  "The remote server returned an error: (401) Unauthorized."
+    }
+]

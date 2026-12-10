@@ -4,7 +4,6 @@ import { api } from "@/shared/services/api";
 
 export type ApiApptStatus = "confirmed" | "booked" | "done" | "absent" | "cancelled" | "in_progress";
 
-// Backend only accepts these two values currently
 export type ApiApptType = "exam" | "follow_up";
 
 export interface ApiExaminer {
@@ -61,7 +60,7 @@ export interface CreateAppointmentPayload {
   customer_id: number;
   examiner_id: number;
   branch_id: number;
-  starts_at: string;    // "2026-11-30 09:00"
+  starts_at: string;    
   duration_min?: number;
   type?: ApiApptType;
   notes?: string;
