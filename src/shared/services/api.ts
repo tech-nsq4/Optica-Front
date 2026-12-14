@@ -28,12 +28,21 @@ async function handleResponse<T>(res: Response): Promise<T> {
         message = body?.message ?? message;
       }
     } catch {
+      // If JSON parse fails, keep statusText
     }
     const err = new ApiError(res.status, res.statusText, message);
     if (validationErrors) (err as ApiError & { errors: Record<string, string[]> }).errors = validationErrors;
     throw err;
   }
   return res.json() as Promise<T>;
+}
+
+// Network/CORS error that doesn't reach the server
+class NetworkError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NetworkError";
+  }
 }
 
 function getTokenForPath(path: string): string | null {
@@ -52,8 +61,13 @@ function getTokenForPath(path: string): string | null {
   }
 }
 
+// Skip auth headers for login/signup paths to avoid preflight issues
+const AUTH_SKIP_PATHS = ["auth/login", "auth/register", "auth/password"];
+
 function defaultHeaders(path: string, extra?: HeadersInit): HeadersInit {
-  const token = getTokenForPath(path);
+  const shouldSkipAuth = AUTH_SKIP_PATHS.some((skip) => path.includes(skip));
+  const token = shouldSkipAuth ? null : getTokenForPath(path);
+  
   return {
     "Content-Type": "application/json",
     "Accept": "application/json",
@@ -68,7 +82,14 @@ export const api = {
       method: "GET",
       ...init,
       headers: defaultHeaders(path, init?.headers),
-    }).then((res) => handleResponse<T>(res)),
+    })
+    .then((res) => handleResponse<T>(res))
+    .catch((err) => {
+      if (err.name === "TypeError" || err.message?.includes("fetch")) {
+        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
+      }
+      throw err;
+    }),
 
   post: <T>(path: string, body: unknown, init?: RequestInit): Promise<T> =>
     fetch(`${BASE_URL}${path}`, {
@@ -76,7 +97,14 @@ export const api = {
       body: JSON.stringify(body),
       ...init,
       headers: defaultHeaders(path, init?.headers),
-    }).then((res) => handleResponse<T>(res)),
+    })
+    .then((res) => handleResponse<T>(res))
+    .catch((err) => {
+      if (err.name === "TypeError" || err.message?.includes("fetch")) {
+        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
+      }
+      throw err;
+    }),
 
   put: <T>(path: string, body: unknown, init?: RequestInit): Promise<T> =>
     fetch(`${BASE_URL}${path}`, {
@@ -84,7 +112,14 @@ export const api = {
       body: JSON.stringify(body),
       ...init,
       headers: defaultHeaders(path, init?.headers),
-    }).then((res) => handleResponse<T>(res)),
+    })
+    .then((res) => handleResponse<T>(res))
+    .catch((err) => {
+      if (err.name === "TypeError" || err.message?.includes("fetch")) {
+        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
+      }
+      throw err;
+    }),
 
   patch: <T>(path: string, body: unknown, init?: RequestInit): Promise<T> =>
     fetch(`${BASE_URL}${path}`, {
@@ -92,14 +127,28 @@ export const api = {
       body: JSON.stringify(body),
       ...init,
       headers: defaultHeaders(path, init?.headers),
-    }).then((res) => handleResponse<T>(res)),
+    })
+    .then((res) => handleResponse<T>(res))
+    .catch((err) => {
+      if (err.name === "TypeError" || err.message?.includes("fetch")) {
+        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
+      }
+      throw err;
+    }),
 
   delete: <T>(path: string, init?: RequestInit): Promise<T> =>
     fetch(`${BASE_URL}${path}`, {
       method: "DELETE",
       ...init,
       headers: defaultHeaders(path, init?.headers),
-    }).then((res) => handleResponse<T>(res)),
+    })
+    .then((res) => handleResponse<T>(res))
+    .catch((err) => {
+      if (err.name === "TypeError" || err.message?.includes("fetch")) {
+        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
+      }
+      throw err;
+    }),
 
   getBlob: (path: string, init?: RequestInit): Promise<Blob> =>
     fetch(`${BASE_URL}${path}`, {
@@ -114,4 +163,4 @@ export const api = {
     }),
 };
 
-export { ApiError };
+export { ApiError, NetworkError };

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { adminAuthService } from "@/admin/services/auth.service";
 import { useAppStore } from "@/shared/store/useAppStore";
+import { NetworkError, ApiError } from "@/shared/services/api";
 
 // ─── Login ────────────────────────────────────────────────────────────────────
 
@@ -20,7 +21,19 @@ export function useAdminLogin() {
       setAdminAuth(res.data.token, res.data.user);
       navigate("/admin/dashboard");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "بيانات الدخول غير صحيحة، حاول مرة أخرى");
+      if (err instanceof NetworkError) {
+        setError("فشل الاتصال. تحقق من الإنترنت أو تواصل مع الدعم الفني.");
+      } else if (err instanceof ApiError) {
+        if (err.status === 401 || err.status === 422) {
+          setError(err.message || "البريد الإلكتروني أو كلمة المرور غير صحيحة");
+        } else if (err.status >= 500) {
+          setError("خطأ في الخادم. حاول مرة أخرى لاحقاً.");
+        } else {
+          setError(err.message || "حدث خطأ غير متوقع");
+        }
+      } else {
+        setError("حدث خطأ غير متوقع، حاول مرة أخرى");
+      }
     } finally {
       setIsPending(false);
     }
