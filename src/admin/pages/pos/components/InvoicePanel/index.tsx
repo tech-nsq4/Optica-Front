@@ -1,6 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreateSale, usePOSLabs } from "@/admin/hooks/usePOS";
+import { insuranceService } from "@/admin/services/insurance";
+import { useToast } from "@/shared/components/ToastContainer";
+import { usePermissions } from "@/admin/hooks/usePermissions";
+import type { EligibilityStatus } from "@/admin/services/insurance.types";
 import type { POSProduct } from "@/admin/services/pos.service";
 import type { CartItem } from "../../types";
 import {
@@ -22,6 +26,7 @@ import { PaymentSection } from "./PaymentSection";
 import { SubmitSection } from "./SubmitSection";
 import { QuickCustomerModal } from "./QuickCustomerModal";
 import { SuccessModal } from "./SuccessModal";
+import { EligibilityResultModal } from "./EligibilityResultModal";
 
 interface Props {
   cart: CartItem[];
@@ -37,6 +42,22 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
   const qc = useQueryClient();
   const state = useInvoiceState();
   const createSale = useCreateSale();
+  const toast = useToast();
+  const permissions = usePermissions();
+
+  // Eligibility state
+  const [eligibilityLoading, setEligibilityLoading] = useState(false);
+  const [eligibilityResult, setEligibilityResult] = useState<{
+    status: EligibilityStatus;
+    requestId: string;
+    policies: Array<{ label: string; reference: string }>;
+  } | null>(null);
+  const [showEligibilityModal, setShowEligibilityModal] = useState(false);
+
+  // Check permission for eligibility
+  const hasEligibilityPermission = 
+    permissions.includes('*') || 
+    permissions.includes('insurance.eligibility');
 
   // Customer management
   const customer = useCustomerManagement();
@@ -72,16 +93,68 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
     split: state.split,
     splitAmts: state.splitAmts,
     method: state.method,
+    customer: customer.selectedCustomer,
   });
 
   // Validation
   const labOrderMissing = calc.needsLab && (!state.labId || !state.dueDate || !state.prescriptionId);
   const missingInfo = (calc.needsLab && !customer.customerId) || labOrderMissing;
   const b2bMissing = state.invoiceType === "b2b" && !customer.customerId;
-  const disabled = cart.length === 0 || missingInfo || b2bMissing || !calc.splitOk || createSale.isPending;
+  const disabled = missingInfo || b2bMissing || !calc.splitOk || calc.insuranceError || createSale.isPending;
 
   function toggleCoating(c: string) {
     state.setCoatings(p => (p.includes(c) ? p.filter(x => x !== c) : [...p, c]));
+  }
+
+  async function handleVerifyInsurance() {
+    if (!customer.customerId) {
+      toast.error("يجب اختيار عميل أولاً");
+      return;
+    }
+
+    if (!customer.selectedCustomer?.insurance?.insurer_id) {
+      toast.error("العميل لا يملك بيانات تأمين");
+      return;
+    }
+
+    if (!customer.selectedCustomer?.national_id?.trim()) {
+      toast.error("يجب إدخال رقم الهوية للعميل أولاً");
+      return;
+    }
+
+    setEligibilityLoading(true);
+    setEligibilityResult(null);
+
+    try {
+      const res = await insuranceService.checkCustomerEligibility(customer.customerId);
+      
+      const status = res.data?.eligibility?.status;
+      const requestId = res.data?.eligibility?.request_id ?? "";
+      const policies = res.data?.eligibility?.policies ?? [];
+
+      if (status) {
+        setEligibilityResult({ status, requestId, policies });
+        setShowEligibilityModal(true);
+        
+        // Show toast based on status
+        if (status === "eligible") {
+          toast.success("✓ الأهلية سارية");
+        } else if (status === "inactive") {
+          toast.error("الوثيقة غير نشطة");
+        } else if (status === "not_found") {
+          toast.error("لم يتم العثور على تغطية");
+        } else {
+          toast.info("الخدمة غير متاحة حالياً");
+        }
+      } else {
+        toast.error("لم يتم العثور على نتيجة الأهلية");
+      }
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.message || err?.message || "فشل التحقق من الأهلية";
+      toast.error(errMsg);
+    } finally {
+      setEligibilityLoading(false);
+    }
   }
 
   function submit() {
@@ -131,7 +204,7 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
 
   return (
     <>
-      <div dir="rtl" className="flex flex-col rounded-xl border border-slate-200 bg-white text-right">
+      <div dir="rtl" className="flex h-[calc(100vh-7rem)] flex-col overflow-y-auto rounded-xl border border-slate-200 bg-white text-right [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-200">
         <InvoicePanelHeader cart={cart} onHold={onHold} />
 
         {/* Form sections */}
@@ -209,6 +282,13 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
             taxKey={state.taxKey}
             setTaxKey={state.setTaxKey}
             totalInHalalas={calc.total}
+            opticalCap={calc.opticalCap}
+            remainingCap={calc.remainingCap}
+            insuranceExceedsCap={calc.insuranceExceedsCap}
+            insuranceExpired={calc.insuranceExpired}
+            selectedCustomer={customer.selectedCustomer}
+            onVerifyInsurance={hasEligibilityPermission ? handleVerifyInsurance : undefined}
+            isVerifyingInsurance={eligibilityLoading}
           />
         </div>
 
@@ -248,6 +328,10 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
           missingInfo={missingInfo}
           b2bMissing={b2bMissing}
           labOrderMissing={labOrderMissing}
+          insuranceError={calc.insuranceError}
+          needsCustomerForInsurance={calc.needsCustomerForInsurance}
+          insuranceExpired={calc.insuranceExpired}
+          insuranceExceedsCap={calc.insuranceExceedsCap}
         />
       </div>
 
@@ -263,6 +347,16 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
       )}
 
       {state.invoice && <SuccessModal invoice={state.invoice} onReset={reset} />}
+
+      {showEligibilityModal && eligibilityResult && (
+        <EligibilityResultModal
+          status={eligibilityResult.status}
+          requestId={eligibilityResult.requestId}
+          policies={eligibilityResult.policies}
+          customerName={customer.selectedCustomer?.name ?? ""}
+          onClose={() => setShowEligibilityModal(false)}
+        />
+      )}
     </>
   );
 }

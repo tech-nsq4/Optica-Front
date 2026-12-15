@@ -28,7 +28,24 @@ export function BranchSelector() {
   }
 
   // Error state
-  if (error || branches.length === 0) {
+  if (error) {
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-700">
+          <MapPin className="h-4 w-4" />
+          <span className="text-xs">فشل تحميل الفروع</span>
+        </div>
+        <button
+          onClick={() => window.location.reload()}
+          className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
+        >
+          إعادة المحاولة
+        </button>
+      </div>
+    );
+  }
+
+  if (branches.length === 0) {
     return (
       <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs">
         <MapPin className="h-4 w-4" />

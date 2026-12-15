@@ -15,7 +15,6 @@ interface AppState {
   token: string | null;
   user: AdminUser | null;
 
-  // Admin (Subscriber) Auth — مفصول تماماً عن Super Admin
   adminToken: string | null;
   adminUser: SubscriberUser | null;
 

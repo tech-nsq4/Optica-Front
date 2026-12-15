@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Check, CheckCircle2, Circle, Loader2, XCircle } from "lucide-react";
-import { Field, ErrorMsg, SubmitButton, BackButton } from "../primitives";
+import { Field, ErrorMsg, SubmitButton, BackButton, Select } from "../primitives";
 import { inputCls } from "../../constants";
+import { useCities, useAreas } from "@/admin/hooks/useCities";
 
 interface SubmitValues {
   name: string; slug: string; vatNumber: string; crNumber: string;
@@ -35,6 +36,12 @@ export function StepOrganization({ isPending, error, slugStatus, onSubmit, onBac
   const [branches,  setBranches]  = useState("1");
   const [insurance, setInsurance] = useState(false);
 
+  const { data: citiesData, isLoading: citiesLoading } = useCities();
+  const { data: areasData, isLoading: areasLoading } = useAreas(cityId);
+
+  const cities = citiesData?.data.cities || [];
+  const areas = areasData?.data.areas || [];
+
   function handleNameChange(v: string) {
     setName(v);
     const gen = v.toLowerCase()
@@ -46,6 +53,17 @@ export function StepOrganization({ isPending, error, slugStatus, onSubmit, onBac
   function handleSlugChange(v: string) {
     const clean = v.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-");
     setSlug(clean); onSlugChange(clean);
+  }
+
+  function handleCityChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    const value = e.target.value;
+    setCityId(value ? Number(value) : null);
+    setAreaId(null); // إعادة تعيين الحي عند تغيير المدينة
+  }
+
+  function handleAreaChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    const value = e.target.value;
+    setAreaId(value ? Number(value) : null);
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -90,12 +108,39 @@ export function StepOrganization({ isPending, error, slugStatus, onSubmit, onBac
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="المدينة">
-          <input dir="rtl" value={cityId ?? ""} onChange={(e) => setCityId(Number(e.target.value) || null)} 
-            placeholder="أدخل المدينة" required className={inputCls} />
+          <Select
+            dir="rtl"
+            value={cityId ?? ""}
+            onChange={handleCityChange}
+            required
+            disabled={citiesLoading}
+          >
+            <option value="" disabled>
+              {citiesLoading ? "جاري التحميل..." : "اختر المدينة"}
+            </option>
+            {cities.map((city) => (
+              <option key={city.id} value={city.id}>
+                {city.name_ar}
+              </option>
+            ))}
+          </Select>
         </Field>
         <Field label="الحي">
-          <input dir="rtl" value={areaId ?? ""} onChange={(e) => setAreaId(Number(e.target.value) || null)}
-            placeholder="أدخل الحي" className={inputCls} />
+          <Select
+            dir="rtl"
+            value={areaId ?? ""}
+            onChange={handleAreaChange}
+            disabled={!cityId || areasLoading}
+          >
+            <option value="">
+              {!cityId ? "اختر المدينة أولاً" : areasLoading ? "جاري التحميل..." : "اختر الحي (اختياري)"}
+            </option>
+            {areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name_ar}
+              </option>
+            ))}
+          </Select>
         </Field>
       </div>
 

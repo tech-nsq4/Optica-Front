@@ -24,7 +24,17 @@ export function useAdminLogin() {
       if (err instanceof NetworkError) {
         setError("فشل الاتصال. تحقق من الإنترنت أو تواصل مع الدعم الفني.");
       } else if (err instanceof ApiError) {
-        if (err.status === 401 || err.status === 422) {
+        // Check if it's a rate limiting error (extract seconds if available)
+        const rateLimitMatch = err.message?.match(/Try again in (\d+) seconds/i);
+        if (rateLimitMatch || err.message?.includes("Too many")) {
+          const seconds = rateLimitMatch ? parseInt(rateLimitMatch[1]) : null;
+          const minutes = seconds ? Math.ceil(seconds / 60) : null;
+          if (minutes) {
+            setError(`محاولات تسجيل دخول كثيرة جداً. حاول مرة أخرى بعد ${minutes} دقيقة`);
+          } else {
+            setError("محاولات تسجيل دخول كثيرة جداً. حاول مرة أخرى بعد قليل");
+          }
+        } else if (err.status === 401 || err.status === 422) {
           setError(err.message || "البريد الإلكتروني أو كلمة المرور غير صحيحة");
         } else if (err.status >= 500) {
           setError("خطأ في الخادم. حاول مرة أخرى لاحقاً.");
@@ -34,6 +44,7 @@ export function useAdminLogin() {
       } else {
         setError("حدث خطأ غير متوقع، حاول مرة أخرى");
       }
+      throw err; // Re-throw so the page can register the failure
     } finally {
       setIsPending(false);
     }

@@ -44,7 +44,7 @@ export function ClaimsTable({ claims }: ClaimsTableProps) {
         </thead>
         <tbody className="divide-y divide-slate-50">
           {claims.map(c => (
-            <ClaimRow key={c.id} claim={c} />
+            <ClaimRow key={c.id} claim={c} claimApiId={(c as any).apiId} />
           ))}
         </tbody>
       </table>

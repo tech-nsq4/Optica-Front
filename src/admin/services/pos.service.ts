@@ -19,7 +19,7 @@ export interface POSProduct {
   sku: string;
   barcode: string;
   name: string;
-  price: number;        // in halalas (cents) — divide by 100 for SAR
+  price: number; // in halalas (cents) — divide by 100 for SAR
   currency: string;
   track_stock: boolean;
   made_to_order: boolean;
@@ -38,15 +38,18 @@ export interface POSCustomer {
   id: number;
   name: string;
   phone: string;
+  national_id?: string | null;
   is_business: boolean;
   insurance: {
+    insurer_id: number;
     company: string;
     policy_no: string;
     member_no: string;
-    tier: string;
-    ceiling: number;
-    used_this_year: number;
-    expiry_date: string;
+    tier: string; // class
+    ceiling: number; // optical_cap (بالهللة)
+    used_this_year: number; // كم استهلك من السقف (بالهللة)
+    starts_at: string | null; // تاريخ بداية الوثيقة
+    expiry_date: string; // expires_at
     is_active: boolean;
   } | null;
   has_prescription: boolean;
@@ -106,7 +109,7 @@ export interface SaleResponse {
   data: { invoice: Record<string, unknown> };
 }
 
-// ─── Holds ────────────────────────────────────────────────────────────────────
+// ─── Labs ─────────────────────────────────────────────────────────────────────
 
 export interface Lab {
   id: number;
@@ -157,6 +160,49 @@ export interface CreateHoldPayload {
   };
 }
 
+// ─── Mappers ──────────────────────────────────────────────────────────────────
+// بتوحّد أسماء الحقول سواء الباك رجّعها بالشكل الجاهز (company, tier, ...)
+// أو بشكل جدول العملاء (insurer, class, expires_at, optical_cap, ...)
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function mapInsurance(raw: any): POSCustomer["insurance"] {
+  if (!raw) return null;
+
+  const expiry: string = (raw.expiry_date ?? raw.expires_at ?? "").split("T")[0];
+  const startsAt: string | null = raw.starts_at ? String(raw.starts_at).split("T")[0] : null;
+
+  // تاريخ اليوم بالتوقيت المحلي (YYYY-MM-DD)
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+  // الوثيقة بدون تاريخ انتهاء تعتبر غير سارية (زي الباك)
+  const notExpired = !!expiry && expiry >= today;
+  const started = !startsAt || startsAt <= today;
+  const computedActive = notExpired && started;
+
+  return {
+    insurer_id: raw.insurer_id ?? raw.insurer?.id ?? 0,
+    company: raw.company ?? raw.insurer?.name_ar ?? raw.insurer?.name ?? raw.insurer_name ?? "",
+    policy_no: raw.policy_no ?? "",
+    member_no: raw.member_no ?? "",
+    tier: raw.tier ?? raw.class ?? "",
+    ceiling: Number(raw.ceiling ?? raw.optical_cap ?? 0),
+    used_this_year: Number(raw.used_this_year ?? 0),
+    starts_at: startsAt,
+    expiry_date: expiry,
+    // حكم الباك (is_valid) له الأولوية عشان الشاشة تتفق معاه دايمًا
+    is_active: raw.is_valid ?? raw.is_active ?? computedActive,
+  };
+}
+
+function mapCustomer(raw: any): POSCustomer {
+  return {
+    ...raw,
+    insurance: mapInsurance(raw.insurance),
+  };
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 export const posService = {
@@ -164,15 +210,24 @@ export const posService = {
   products: (params: { branch_id: number; q?: string; category?: string }) => {
     const qs = new URLSearchParams();
     qs.set("branch_id", String(params.branch_id));
-    if (params.q)        qs.set("q",        params.q);
+    if (params.q) qs.set("q", params.q);
     if (params.category) qs.set("category", params.category);
     return api.get<POSProductsResponse>(`subscriber/pos/products?${qs.toString()}`);
   },
 
   /** GET /subscriber/pos/customers */
-  customers: (q: string) => {
+  customers: async (q: string): Promise<POSCustomersResponse> => {
     const qs = new URLSearchParams({ q });
-    return api.get<POSCustomersResponse>(`subscriber/pos/customers?${qs.toString()}`);
+    const res = await api.get<POSCustomersResponse>(
+      `subscriber/pos/customers?${qs.toString()}`
+    );
+    return {
+      ...res,
+      data: {
+        ...res.data,
+        customers: (res.data?.customers ?? []).map(mapCustomer),
+      },
+    };
   },
 
   /** GET /subscriber/labs */

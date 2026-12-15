@@ -1,6 +1,7 @@
 const BASE_URL = (import.meta.env.VITE_API_URL as string) ?? "/";
 
 class ApiError extends Error {
+  errors?: Record<string, string[]>;
   constructor(
     public status: number,
     public statusText: string,
@@ -8,6 +9,13 @@ class ApiError extends Error {
   ) {
     super(message);
     this.name = "ApiError";
+  }
+}
+
+class NetworkError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NetworkError";
   }
 }
 
@@ -20,29 +28,19 @@ async function handleResponse<T>(res: Response): Promise<T> {
       if (body?.errors && typeof body.errors === "object") {
         validationErrors = body.errors as Record<string, string[]>;
         const firstField = Object.keys(body.errors)[0];
-        const firstMsg   = Array.isArray(body.errors[firstField])
-          ? body.errors[firstField][0]
-          : String(body.errors[firstField]);
-        message = firstMsg;
+        const first = body.errors[firstField];
+        message = Array.isArray(first) ? first[0] : String(first);
       } else {
         message = body?.message ?? message;
       }
     } catch {
-      // If JSON parse fails, keep statusText
+      // keep statusText
     }
     const err = new ApiError(res.status, res.statusText, message);
-    if (validationErrors) (err as ApiError & { errors: Record<string, string[]> }).errors = validationErrors;
+    if (validationErrors) err.errors = validationErrors;
     throw err;
   }
   return res.json() as Promise<T>;
-}
-
-// Network/CORS error that doesn't reach the server
-class NetworkError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "NetworkError";
-  }
 }
 
 function getTokenForPath(path: string): string | null {
@@ -52,115 +50,79 @@ function getTokenForPath(path: string): string | null {
     const parsed = JSON.parse(raw) as {
       state?: { token?: string; adminToken?: string };
     };
-    if (path.startsWith("subscriber/")) {
-      return parsed?.state?.adminToken ?? null;
-    }
+    if (path.startsWith("subscriber/")) return parsed?.state?.adminToken ?? null;
     return parsed?.state?.token ?? null;
   } catch {
     return null;
   }
 }
 
-// Skip auth headers for login/signup paths to avoid preflight issues
-const AUTH_SKIP_PATHS = ["auth/login", "auth/register", "auth/password"];
+const AUTH_SKIP_PATHS = [
+  "auth/login",
+  "auth/register",
+  "auth/password",
+  "auth/signup",
+  "public/cities",
+  "public/areas",
+];
 
 function defaultHeaders(path: string, extra?: HeadersInit): HeadersInit {
-  const shouldSkipAuth = AUTH_SKIP_PATHS.some((skip) => path.includes(skip));
-  const token = shouldSkipAuth ? null : getTokenForPath(path);
-  
+  const skipAuth = AUTH_SKIP_PATHS.some((p) => path.includes(p));
+  const token = skipAuth ? null : getTokenForPath(path);
   return {
     "Content-Type": "application/json",
-    "Accept": "application/json",
+    Accept: "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...extra,
+    ...(extra as Record<string, string>),
   };
 }
 
+// طلب موحد: بيحوّل أخطاء الشبكة/CORS لـ NetworkError
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  init?: RequestInit
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...init,
+      headers: defaultHeaders(path, init?.headers),
+    });
+  } catch (err) {
+    if (err instanceof TypeError) {
+      throw new NetworkError("فشل الاتصال بالخادم. تأكد من الإنترنت أو تواصل مع الدعم.");
+    }
+    throw err;
+  }
+  return handleResponse<T>(res);
+}
+
 export const api = {
-  get: <T>(path: string, init?: RequestInit): Promise<T> =>
-    fetch(`${BASE_URL}${path}`, {
-      method: "GET",
-      ...init,
-      headers: defaultHeaders(path, init?.headers),
-    })
-    .then((res) => handleResponse<T>(res))
-    .catch((err) => {
-      if (err.name === "TypeError" || err.message?.includes("fetch")) {
-        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
-      }
-      throw err;
-    }),
+  get: <T>(path: string, init?: RequestInit) => request<T>("GET", path, undefined, init),
+  post: <T>(path: string, body: unknown, init?: RequestInit) => request<T>("POST", path, body, init),
+  put: <T>(path: string, body: unknown, init?: RequestInit) => request<T>("PUT", path, body, init),
+  patch: <T>(path: string, body: unknown, init?: RequestInit) => request<T>("PATCH", path, body, init),
+  delete: <T>(path: string, init?: RequestInit) => request<T>("DELETE", path, undefined, init),
 
-  post: <T>(path: string, body: unknown, init?: RequestInit): Promise<T> =>
-    fetch(`${BASE_URL}${path}`, {
-      method: "POST",
-      body: JSON.stringify(body),
-      ...init,
-      headers: defaultHeaders(path, init?.headers),
-    })
-    .then((res) => handleResponse<T>(res))
-    .catch((err) => {
-      if (err.name === "TypeError" || err.message?.includes("fetch")) {
-        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
-      }
+  getBlob: async (path: string, init?: RequestInit): Promise<Blob> => {
+    let res: Response;
+    try {
+      res = await fetch(`${BASE_URL}${path}`, {
+        method: "GET",
+        ...init,
+        headers: defaultHeaders(path, init?.headers),
+      });
+    } catch (err) {
+      if (err instanceof TypeError) throw new NetworkError("فشل الاتصال بالخادم.");
       throw err;
-    }),
-
-  put: <T>(path: string, body: unknown, init?: RequestInit): Promise<T> =>
-    fetch(`${BASE_URL}${path}`, {
-      method: "PUT",
-      body: JSON.stringify(body),
-      ...init,
-      headers: defaultHeaders(path, init?.headers),
-    })
-    .then((res) => handleResponse<T>(res))
-    .catch((err) => {
-      if (err.name === "TypeError" || err.message?.includes("fetch")) {
-        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
-      }
-      throw err;
-    }),
-
-  patch: <T>(path: string, body: unknown, init?: RequestInit): Promise<T> =>
-    fetch(`${BASE_URL}${path}`, {
-      method: "PATCH",
-      body: JSON.stringify(body),
-      ...init,
-      headers: defaultHeaders(path, init?.headers),
-    })
-    .then((res) => handleResponse<T>(res))
-    .catch((err) => {
-      if (err.name === "TypeError" || err.message?.includes("fetch")) {
-        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
-      }
-      throw err;
-    }),
-
-  delete: <T>(path: string, init?: RequestInit): Promise<T> =>
-    fetch(`${BASE_URL}${path}`, {
-      method: "DELETE",
-      ...init,
-      headers: defaultHeaders(path, init?.headers),
-    })
-    .then((res) => handleResponse<T>(res))
-    .catch((err) => {
-      if (err.name === "TypeError" || err.message?.includes("fetch")) {
-        throw new NetworkError("فشل الاتصال بالخادم. تأكد من اتصال الإنترنت.");
-      }
-      throw err;
-    }),
-
-  getBlob: (path: string, init?: RequestInit): Promise<Blob> =>
-    fetch(`${BASE_URL}${path}`, {
-      method: "GET",
-      ...init,
-      headers: defaultHeaders(path, init?.headers),
-    }).then((res) => {
-      if (!res.ok) {
-        throw new ApiError(res.status, res.statusText, "Download failed");
-      }
-      return res.blob();
-    }),
+    }
+    if (!res.ok) throw new ApiError(res.status, res.statusText, "Download failed");
+    return res.blob();
+  },
 };
 
 export { ApiError, NetworkError };

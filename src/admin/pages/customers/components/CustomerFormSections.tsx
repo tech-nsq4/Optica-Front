@@ -114,10 +114,13 @@ interface InsuranceProps {
   onInsClassChange: (v: string) => void;
   opticalCap: string;
   onOpticalCapChange: (v: string) => void;
+  startsAt: string;
+  onStartsAtChange: (v: string) => void;
   expiresAt: string;
   onExpiresAtChange: (v: string) => void;
   insDisabled: boolean;
   insuranceExpired: boolean;
+  eligibilityButton?: React.ReactNode;
 }
 
 export function InsuranceSection(props: InsuranceProps) {
@@ -182,6 +185,21 @@ export function InsuranceSection(props: InsuranceProps) {
             />
           </div>
           <div>
+            <FieldLabel>تاريخ بداية الوثيقة</FieldLabel>
+            <input
+              type="date"
+              value={props.startsAt}
+              onChange={(e) => props.onStartsAtChange(e.target.value)}
+              disabled={props.insDisabled}
+              className={cn(
+                "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white transition",
+                props.insDisabled && "opacity-50 cursor-not-allowed"
+              )}
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
             <FieldLabel>تاريخ انتهاء الوثيقة</FieldLabel>
             <input
               type="date"
@@ -195,6 +213,11 @@ export function InsuranceSection(props: InsuranceProps) {
               )}
             />
           </div>
+          {props.eligibilityButton && (
+            <div className="flex items-end">
+              {props.eligibilityButton}
+            </div>
+          )}
         </div>
         {props.insuranceExpired && (
           <div className="flex items-start gap-3 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3">

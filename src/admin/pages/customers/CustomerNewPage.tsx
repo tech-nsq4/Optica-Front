@@ -6,6 +6,7 @@ import { BasicInfoSection, InsuranceSection, B2BSection, ConsentsSection } from 
 import { useCreateCustomer } from "@/admin/hooks/useCustomers";
 import { useAdminInsurers } from "@/admin/hooks/useInsurers";
 import { useCustomerForm } from "./hooks/useCustomerForm";
+import { riyalsToHalalas } from "@/admin/services/insurance.service";
 
 export function CustomerNewPage() {
   const navigate = useNavigate();
@@ -32,7 +33,8 @@ export function CustomerNewPage() {
         policy_no: form.policyNo || undefined,
         member_no: form.memberNo || undefined,
         class: form.insClass || undefined,
-        optical_cap: form.opticalCap ? Number(form.opticalCap) : undefined,
+        optical_cap: form.opticalCap ? riyalsToHalalas(Number(form.opticalCap)) : undefined,
+        starts_at: form.startsAt || undefined,
         expires_at: form.expiresAt || undefined,
         is_business: form.isB2B,
         ...(form.isB2B
@@ -98,6 +100,8 @@ export function CustomerNewPage() {
           onInsClassChange={form.setInsClass}
           opticalCap={form.opticalCap}
           onOpticalCapChange={form.setOpticalCap}
+          startsAt={form.startsAt}
+          onStartsAtChange={form.setStartsAt}
           expiresAt={form.expiresAt}
           onExpiresAtChange={form.setExpiresAt}
           insDisabled={form.insDisabled}

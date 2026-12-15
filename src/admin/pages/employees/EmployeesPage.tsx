@@ -158,10 +158,14 @@ export function EmployeesPage() {
                   {/* Last login */}
                   <td className="px-4 py-3 text-slate-400 text-xs">
                     {m.last_login_at
-                      ? new Intl.RelativeTimeFormat("ar", { numeric: "auto" }).format(
-                          Math.round((new Date(m.last_login_at).getTime() - Date.now()) / 60000),
-                          "minute"
-                        )
+                      ? new Date(m.last_login_at).toLocaleString("ar-EG", {
+                          year: "numeric",
+                          month: "2-digit",
+                          day: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                          hour12: true
+                        })
                       : "—"
                     }
                   </td>

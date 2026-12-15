@@ -10,6 +10,10 @@ interface Props {
   missingInfo: boolean;
   b2bMissing: boolean;
   labOrderMissing: boolean;
+  insuranceError: boolean;
+  needsCustomerForInsurance: boolean;
+  insuranceExpired: boolean;
+  insuranceExceedsCap: boolean;
 }
 
 export function SubmitSection({
@@ -21,6 +25,10 @@ export function SubmitSection({
   missingInfo,
   b2bMissing,
   labOrderMissing,
+  insuranceError,
+  needsCustomerForInsurance,
+  insuranceExpired,
+  insuranceExceedsCap,
 }: Props) {
   return (
     <div className="px-4 pb-4">
@@ -55,7 +63,19 @@ export function SubmitSection({
         تحصيل وإصدار الفاتورة
       </button>
       
-      {(missingInfo || b2bMissing) && (
+      {insuranceError && (
+        <p className="mt-2 text-center text-[11px] text-rose-600">
+          {needsCustomerForInsurance
+            ? "يجب اختيار عميل مؤمَّن لاحتساب حصة التأمين"
+            : insuranceExpired
+            ? "وثيقة التأمين منتهية - لا يمكن احتساب حصة تأمين"
+            : insuranceExceedsCap
+            ? "حصة التأمين تتجاوز السقف المتبقي للوثيقة"
+            : "بيانات التأمين غير صالحة"}
+        </p>
+      )}
+      
+      {!insuranceError && (missingInfo || b2bMissing) && (
         <p className="mt-2 text-center text-[11px] text-amber-600">
           {labOrderMissing
             ? "لطلبات العدسات الطبية: أدخل العميل، رقم فحص النظر، المعمل، تاريخ التسليم، ونسبة العربون"

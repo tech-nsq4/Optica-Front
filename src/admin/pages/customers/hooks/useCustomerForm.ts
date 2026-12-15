@@ -15,6 +15,7 @@ export function useCustomerForm() {
   const [memberNo, setMemberNo] = useState("");
   const [insClass, setInsClass] = useState("B");
   const [opticalCap, setOpticalCap] = useState("");
+  const [startsAt, setStartsAt] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
 
   const [isB2B, setIsB2B] = useState(false);
@@ -78,6 +79,7 @@ export function useCustomerForm() {
     memberNo, setMemberNo,
     insClass, setInsClass,
     opticalCap, setOpticalCap,
+    startsAt, setStartsAt,
     expiresAt, setExpiresAt,
     isB2B, setIsB2B,
     vatNumber, setVatNumber,

@@ -74,7 +74,7 @@ export function POSPage() {
       </div>
 
       {/* ── Current sale ── */}
-      <div className="w-[340px] shrink-0 overflow-y-auto py-5 pl-5 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-200">
+      <div className="w-[340px] shrink-0 py-5 pl-5">
         <InvoicePanel
           cart={cart}
           branchId={branchId}

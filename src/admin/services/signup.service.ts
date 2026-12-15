@@ -127,4 +127,12 @@ export const signupService = {
   // التحقق من توفر الـ slug
   checkSlug: (slug: string) =>
     api.get<SlugCheckResponse>(`subscriber/auth/signup/slug-available?slug=${encodeURIComponent(slug)}`),
+
+  // جلب قائمة المدن (عام - بدون مصادقة)
+  getCities: (q = "") =>
+    api.get<{ message: string; data: { cities: Array<{ id: number; name: string; name_ar: string; slug: string; sort: number; areas_count: number }> } }>(`subscriber/auth/signup/cities?active_only=true&q=${q}`),
+
+  // جلب قائمة الأحياء (عام - بدون مصادقة)
+  getAreas: (cityId: number) =>
+    api.get<{ message: string; data: { areas: Array<{ id: number; city_id: number; name: string; name_ar: string; slug: string; sort: number }> } }>(`subscriber/auth/signup/areas?city_id=${cityId}&active_only=true`),
 };

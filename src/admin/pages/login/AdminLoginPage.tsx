@@ -8,7 +8,6 @@ import { LogoMark } from "./components/LogoMark";
 import { FONT, FEATURES, INPUT_BASE, INPUT_OK, INPUT_BAD, ICON_CLS } from "./constants";
 import { validate, normalizePhone, normalizeSlug, type Errors } from "./utils/validation";
 
-/* ── Page ──────────────────────────────────────────────────────────────── */
 export function AdminLoginPage() {
   const { login, isPending: loading, error } = useAdminLogin();
   const previewData = useLoginPreview();
@@ -18,7 +17,7 @@ export function AdminLoginPage() {
 
   useEffect(() => {
     if (error) registerFailure();
-  }, [error]); 
+  }, [error]);
 
   async function handleFormSubmit(slug: string, phone: string, password: string) {
     const cleanSlug = normalizeSlug(slug);
@@ -37,7 +36,6 @@ export function AdminLoginPage() {
     try {
       await login(cleanPhone, password, cleanSlug);
     } catch {
-      registerFailure();
     }
   }
 
@@ -51,15 +49,15 @@ export function AdminLoginPage() {
         }
       `}</style>
 
-      {/* ── Branding Section ───────────────────────────────── */}
       <LoginBranding features={FEATURES} previewData={previewData} LogoMark={LogoMark} />
 
-      {/* ── Form Section ───────────────────────────────────── */}
       <main className="relative flex flex-1 items-center justify-center overflow-hidden px-5 py-6 sm:px-6 bg-gradient-to-br from-slate-50 via-white to-indigo-50 max-h-screen">
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-indigo-200/40 blur-3xl" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-indigo-200/40 blur-3xl"
+        />
 
         <div className="relative w-full max-w-[440px]">
-          {/* Mobile Logo */}
           <div className="mb-4 flex items-center justify-center gap-2.5 lg:hidden">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-300/60">
               <LogoMark className="h-5 w-5" />
@@ -67,7 +65,6 @@ export function AdminLoginPage() {
             <span className="text-lg font-semibold text-slate-900">OpticFlow</span>
           </div>
 
-          {/* Login Form */}
           <LoginForm
             onSubmit={handleFormSubmit}
             loading={loading}
@@ -81,7 +78,6 @@ export function AdminLoginPage() {
             inputBad={INPUT_BAD}
           />
 
-          {/* Signup Link */}
           <p className="mt-4 text-center text-sm text-slate-500">
             محل جديد؟{" "}
             <a

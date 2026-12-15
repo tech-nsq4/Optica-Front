@@ -9,6 +9,7 @@ export interface CustomerInsurance {
   member_no: string;
   class: string;
   optical_cap: number;
+  starts_at?: string; // TODO: confirm format (ISO date string?)
   expires_at: string;
 }
 
@@ -76,6 +77,7 @@ export interface CreateCustomerPayload {
   member_no?: string;
   class?: string;
   optical_cap?: number;
+  starts_at?: string;
   expires_at?: string;
   is_business?: boolean;
   vat_number?: string;

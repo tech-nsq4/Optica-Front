@@ -1,13 +1,13 @@
 import { cn } from "@/shared/lib/utils";
-import { STATUS_TABS, type StatusTab } from "../types";
-import { MOCK_CLAIMS } from "../types";
+import { STATUS_TABS, type StatusTab, type Claim } from "../types";
 
 interface StatusTabsProps {
   statusTab: StatusTab;
   setStatusTab: (tab: StatusTab) => void;
+  claims: Claim[];
 }
 
-export function StatusTabs({ statusTab, setStatusTab }: StatusTabsProps) {
+export function StatusTabs({ statusTab, setStatusTab, claims }: StatusTabsProps) {
   return (
     <div className="relative flex overflow-x-auto [&::-webkit-scrollbar]:hidden">
       <div className="absolute bottom-0 left-0 right-0 h-px bg-slate-200" />
@@ -32,7 +32,7 @@ export function StatusTabs({ statusTab, setStatusTab }: StatusTabsProps) {
                   : "bg-slate-100 text-slate-400"
               )}
             >
-              {MOCK_CLAIMS.filter(c => c.status === t).length}
+              {claims.filter(c => c.status === t).length}
             </span>
           )}
         </button>

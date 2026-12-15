@@ -10,3 +10,4 @@ export * from "./CustomersHeader";
 export * from "./CustomersFilters";
 export * from "./CustomersPagination";
 export * from "./CustomerFormSections";
+export * from "./EligibilityButton";

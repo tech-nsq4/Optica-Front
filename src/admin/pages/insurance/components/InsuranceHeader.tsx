@@ -1,17 +1,22 @@
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Send } from "lucide-react";
 import { formatAmount } from "../helpers";
-import { MOCK_CLAIMS } from "../types";
 
 interface InsuranceHeaderProps {
   totalAmount: number;
   pendingSend: number;
   rejectedPct: number;
+  totalClaims: number;
+  onSubmitDrafts: () => void;
+  isSubmittingDrafts: boolean;
 }
 
 export function InsuranceHeader({
   totalAmount,
   pendingSend,
   rejectedPct,
+  totalClaims,
+  onSubmitDrafts,
+  isSubmittingDrafts,
 }: InsuranceHeaderProps) {
   return (
     <>
@@ -24,10 +29,22 @@ export function InsuranceHeader({
             مزوّد ربط معتمد.
           </p>
         </div>
-        <button className="shrink-0 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
-          <ShieldCheck className="h-4 w-4 text-indigo-500" />
-          تحقق من أهلية عميل
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {pendingSend > 0 && (
+            <button 
+              onClick={onSubmitDrafts}
+              disabled={isSubmittingDrafts}
+              className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-500 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Send className="h-4 w-4" />
+              {isSubmittingDrafts ? "جارٍ الإرسال..." : `إرسال ${pendingSend} مسودة`}
+            </button>
+          )}
+          <button className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+            <ShieldCheck className="h-4 w-4 text-indigo-500" />
+            تحقق من أهلية عميل
+          </button>
+        </div>
       </div>
 
       {/* Stats */}
@@ -40,7 +57,7 @@ export function InsuranceHeader({
             {formatAmount(totalAmount)}
           </p>
           <p className="text-[11px] text-slate-400 mt-1.5">
-            ر.س {MOCK_CLAIMS.length} مطالبة
+            ر.س {totalClaims} مطالبة
           </p>
         </div>
         <div className="flex-1 px-6 py-5 text-right">

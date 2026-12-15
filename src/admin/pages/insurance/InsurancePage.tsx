@@ -1,5 +1,7 @@
+import { Loader2 } from "lucide-react";
 import { useInsurancePage, useInsuranceStats } from "./hooks";
-import { MOCK_CLAIMS } from "./types";
+import { useSubmitDrafts } from "@/admin/hooks/useInsuranceClaims";
+import { useToast } from "@/shared/components/ToastContainer";
 import {
   InsuranceHeader,
   StatusTabs,
@@ -12,6 +14,7 @@ const SHADOW = "rgba(53, 55, 81, 0.06) 0px 6px 24px 0px";
 export function InsurancePage() {
   const {
     insurersLoading,
+    claimsLoading,
     search,
     setSearch,
     statusTab,
@@ -24,8 +27,33 @@ export function InsurancePage() {
     filtered,
   } = useInsurancePage();
 
-  const { totalAmount, pendingSend, rejectedPct } =
-    useInsuranceStats(MOCK_CLAIMS);
+  const { totalAmount, pendingSend, rejectedPct, totalClaims } = useInsuranceStats(filtered);
+  const submitDrafts = useSubmitDrafts();
+  const toast = useToast();
+
+  function handleSubmitDrafts() {
+    if (!confirm(`هل تريد إرسال ${pendingSend} مطالبة مسودة إلى نفيس؟`)) {
+      return;
+    }
+    
+    submitDrafts.mutate(undefined, {
+      onSuccess: (data) => {
+        const result = data?.data;
+        const submitted = result?.submitted ?? 0;
+        const failed = result?.failed ?? 0;
+        
+        if (failed > 0) {
+          toast.error(`تم إرسال ${submitted} مطالبة، فشل ${failed}`);
+        } else {
+          toast.success(`تم إرسال ${submitted} مطالبة بنجاح`);
+        }
+      },
+      onError: (error: any) => {
+        const msg = error?.response?.data?.message || "فشل إرسال المسودات";
+        toast.error(msg);
+      },
+    });
+  }
 
   return (
     <div className="p-6 w-full" dir="rtl">
@@ -38,9 +66,12 @@ export function InsurancePage() {
           totalAmount={totalAmount}
           pendingSend={pendingSend}
           rejectedPct={rejectedPct}
+          totalClaims={totalClaims}
+          onSubmitDrafts={handleSubmitDrafts}
+          isSubmittingDrafts={submitDrafts.isPending}
         />
 
-        <StatusTabs statusTab={statusTab} setStatusTab={setStatusTab} />
+        <StatusTabs statusTab={statusTab} setStatusTab={setStatusTab} claims={filtered} />
       </div>
 
       {/* Filters + Table Card */}
@@ -59,7 +90,13 @@ export function InsurancePage() {
           insurersLoading={insurersLoading}
         />
 
-        <ClaimsTable claims={filtered} />
+        {claimsLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
+          </div>
+        ) : (
+          <ClaimsTable claims={filtered} />
+        )}
       </div>
     </div>
   );

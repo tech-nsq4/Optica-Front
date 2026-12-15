@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { CartItem } from "../../../types";
+import type { POSCustomer } from "@/admin/services/pos.service";
 import { TAX_OPTIONS, PAY_METHODS } from "../helpers/constants";
 import { toHalalas, isMedicalLens } from "../helpers/utils";
 
@@ -14,6 +15,18 @@ interface CalculationsParams {
   split: boolean;
   splitAmts: Record<string, string>;
   method: string;
+  customer: POSCustomer | null;
+}
+
+/**
+ * تحقق إذا كانت الوثيقة منتهية
+ */
+function isInsuranceExpired(expiryDate: string | null | undefined): boolean {
+  if (!expiryDate) return true;
+  const expiry = new Date(expiryDate);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return expiry < today;
 }
 
 export function useInvoiceCalculations(params: CalculationsParams) {
@@ -28,6 +41,7 @@ export function useInvoiceCalculations(params: CalculationsParams) {
     split,
     splitAmts,
     method,
+    customer,
   } = params;
 
   const calculations = useMemo(() => {
@@ -60,6 +74,29 @@ export function useInvoiceCalculations(params: CalculationsParams) {
       ? PAY_METHODS.some(m => m.key !== "cash" && toHalalas(splitAmts[m.key]) > 0)
       : method !== "cash";
 
+    // ─── Insurance Validation ────────────────────────────────────────────────
+    const hasInsuranceData = !!customer?.insurance;
+    const isInsuranceActive = customer?.insurance?.is_active ?? false;
+    const insuranceExpired = isInsuranceExpired(customer?.insurance?.expiry_date);
+    
+    // السقف المتبقي (optical_cap - used_this_year)
+    const opticalCap = customer?.insurance?.ceiling ?? 0;
+    const usedThisYear = customer?.insurance?.used_this_year ?? 0;
+    const remainingCap = Math.max(opticalCap - usedThisYear, 0);
+
+    // التحقق من صحة حصة التأمين
+    const insuranceExceedsCap = insurance > remainingCap;
+    const needsCustomerForInsurance = distribution !== "customer" && !customer?.id;
+    
+    const insuranceError = 
+      distribution !== "customer" && (
+        needsCustomerForInsurance ||
+        !hasInsuranceData ||
+        !isInsuranceActive ||
+        insuranceExpired ||
+        insuranceExceedsCap
+      );
+
     return {
       taxRate,
       subtotal,
@@ -76,6 +113,16 @@ export function useInvoiceCalculations(params: CalculationsParams) {
       splitSum,
       splitOk,
       nonCash,
+      // Insurance validation
+      hasInsuranceData,
+      isInsuranceActive,
+      insuranceExpired,
+      opticalCap,
+      usedThisYear,
+      remainingCap,
+      insuranceExceedsCap,
+      needsCustomerForInsurance,
+      insuranceError,
     };
   }, [
     cart,
@@ -88,6 +135,7 @@ export function useInvoiceCalculations(params: CalculationsParams) {
     split,
     splitAmts,
     method,
+    customer,
   ]);
 
   return calculations;

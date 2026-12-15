@@ -16,6 +16,7 @@ interface Props {
 const DAY_MS = 86_400_000;
 // يلقط الجملة الإنجليزية القديمة القادمة من الـ backend، بما فيها الأرقام العشرية والسالبة
 const TRIAL_RE = /trial\s+ending\s+in\s+(-?\d+(?:\.\d+)?)\s*days?/i;
+const LATE_ORDERS_RE = /late\s+orders?\s+(\d+)/i;
 
 function arDays(n: number) {
   if (n === 1) return "يوم واحد";
@@ -49,23 +50,16 @@ function normalize(item: AttentionItem): ViewItem {
   let sub = item.sub ?? "";
   let days: number | null = null;
 
-  // 1) المصدر الأدق: تاريخ نهاية التجربة نفسه
-  if (item.trial_ends_at) {
-    const t = new Date(item.trial_ends_at).getTime();
-    if (!Number.isNaN(t)) days = (t - Date.now()) / DAY_MS;
-  }
+  console.log("🔍 Original item:", item); // للتشخيص
 
-  // 2) احتياطي: الجملة الإنجليزية مكتوبة جوه title أو sub
-  const m = TRIAL_RE.exec(title) ?? TRIAL_RE.exec(sub);
-  if (m) {
-    if (days === null) days = parseFloat(m[1]);
+  // 1) تعريب "Trial ending in X days"
+  const trialMatch = TRIAL_RE.exec(title);
+  if (trialMatch) {
+    days = parseFloat(trialMatch[1]);
     title = title.replace(TRIAL_RE, "").replace(/[\s:：\-–]+$/, "").trim();
-    sub = "";
-  }
-
-  if (days !== null) {
+    console.log("✅ Matched trial:", { days, title });
     return {
-      title,
+      title: title || "فترة التجربة",
       sub: trialText(days),
       badge: days < 0 ? "منتهية" : "تجربة",
       tone: days < 0 ? "danger" : "warn",
@@ -73,6 +67,37 @@ function normalize(item: AttentionItem): ViewItem {
     };
   }
 
+  // 2) تعريب "late orders X"
+  const lateMatch = LATE_ORDERS_RE.exec(title);
+  if (lateMatch) {
+    const count = parseInt(lateMatch[1], 10);
+    console.log("✅ Matched late orders:", count);
+    return {
+      title: "طلبات متأخرة",
+      sub: `${count} ${count === 1 ? "طلب" : count === 2 ? "طلبان" : "طلبات"} متأخرة`,
+      badge: "متأخر",
+      tone: "danger",
+      slug: item.slug,
+    };
+  }
+
+  // 3) المصدر الأدق: تاريخ نهاية التجربة نفسه
+  if (item.trial_ends_at) {
+    const t = new Date(item.trial_ends_at).getTime();
+    if (!Number.isNaN(t)) {
+      days = (t - Date.now()) / DAY_MS;
+      console.log("✅ Using trial_ends_at:", { days, date: item.trial_ends_at });
+      return {
+        title: title || "فترة التجربة",
+        sub: trialText(days),
+        badge: days < 0 ? "منتهية" : "تجربة",
+        tone: days < 0 ? "danger" : "warn",
+        slug: item.slug,
+      };
+    }
+  }
+
+  console.log("❌ No match for item");
   return { title, sub, badge: item.type, tone: "danger", slug: item.slug };
 }
 
