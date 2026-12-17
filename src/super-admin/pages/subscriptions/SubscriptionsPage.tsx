@@ -20,7 +20,7 @@ export function SubscriptionsPage() {
   ];
 
   return (
-    <div className="p-5 max-w-7xl mx-auto space-y-4" dir="rtl">
+    <div className="p-5 mx-auto space-y-4" dir="rtl">
       <SubsHeader />
 
       {/* Tabs */}

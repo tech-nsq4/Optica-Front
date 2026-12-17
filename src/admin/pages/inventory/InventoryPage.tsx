@@ -3,10 +3,12 @@ import { useNavigate } from "react-router-dom";
 import {
   Loader2, Search, X, PackageSearch,
   Plus, ChevronRight, ChevronLeft, Pencil,
+  Upload,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { useInventory } from "@/admin/hooks/useInventory";
 import { useAdminBranches } from "@/admin/hooks/useBranches";
+import { useHasPermission } from "@/admin/hooks/usePermissions";
 import type { InventoryProduct } from "@/admin/services/inventory.service";
 
 const SHADOW = "rgba(53, 55, 81, 0.06) 0px 6px 24px 0px";
@@ -44,6 +46,7 @@ const CATEGORY_TABS = [
 export function InventoryPage() {
   const navigate = useNavigate();
   const { data: branchesData } = useAdminBranches();
+  const canImport = useHasPermission("import.products");
 
   const [searchInput, setSearchInput] = useState("");
   const [search,      setSearch]      = useState("");
@@ -98,12 +101,22 @@ export function InventoryPage() {
               رصيد كل صنف في كل فرع. الحركة تُسجَّل تلقائياً من البيع والمرتجع والتحويل والاستلام.
             </p>
           </div>
-          <button
-            onClick={() => navigate("/admin/inventory/new")}
-            className="shrink-0 flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500 shadow-sm hover:shadow-md transition cursor-pointer">
-            <Plus className="h-4 w-4" />
-            صنف جديد
-          </button>
+          <div className="flex items-center gap-3">
+            {canImport && (
+              <button
+                onClick={() => navigate("/admin/inventory/import")}
+                className="shrink-0 flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-500 shadow-sm hover:shadow-md transition cursor-pointer">
+                <Upload className="h-4 w-4" />
+                استيراد
+              </button>
+            )}
+            <button
+              onClick={() => navigate("/admin/inventory/new")}
+              className="shrink-0 flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500 shadow-sm hover:shadow-md transition cursor-pointer">
+              <Plus className="h-4 w-4" />
+              صنف جديد
+            </button>
+          </div>
         </div>
 
         {/* Stats row */}

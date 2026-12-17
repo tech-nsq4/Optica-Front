@@ -22,6 +22,16 @@ const DEFAULT_PERMISSIONS: string[] = [
   "team.manage",
   "roles.manage",
   "settings.manage",
+  "purchases.view",     // عرض المشتريات
+  "purchases.manage",   // إدارة المشتريات
+  "purchases.pay",      // إضافة دفعات
+  "expenses.view",      // عرض المصاريف
+  "expenses.manage",    // إدارة المصاريف
+  "treasury.view",      // عرض الخزينة
+  "treasury.manage",    // إدارة الخزينة
+  "journal.view",       // عرض القيود المحاسبية
+  "journal.manage",     // إدارة القيود المحاسبية
+  "import.products",    // استيراد المنتجات
 ];
 
 const PERMS = {
@@ -36,16 +46,27 @@ const PERMS = {
   accountant: [
     "dashboard.view", "invoices.view", "insurance.view", "zatca.view",
     "reports.sales", "reports.profit", "inventory.view",
+    "purchases.view", "purchases.pay",
+    "expenses.view", "expenses.manage",
+    "treasury.view", "treasury.manage",
+    "journal.view", "journal.manage",
   ],
   inventory: [
     "dashboard.view", "inventory.view", "inventory.receive",
     "transfers.create", "suppliers.view",
+    "purchases.view", "purchases.manage",
+    "import.products",
   ],
   manager: [
     "dashboard.view", "sales.create", "orders.view", "appointments.view",
     "customers.view", "prescriptions.view", "inventory.view",
     "inventory.receive", "transfers.create", "invoices.view",
     "insurance.view", "zatca.view", "reports.sales", "team.manage",
+    "purchases.view", "purchases.manage", "purchases.pay",
+    "expenses.view", "expenses.manage",
+    "treasury.view", "treasury.manage",
+    "journal.view", "journal.manage",
+    "import.products",
   ],
 } satisfies Record<string, string[]>;
 

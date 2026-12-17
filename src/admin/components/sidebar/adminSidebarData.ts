@@ -18,6 +18,8 @@ import {
   KeyRound,
   Settings,
   ClipboardList,
+  Wallet,
+  BookOpen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -136,6 +138,24 @@ export const adminSidebarGroups: AdminSidebarGroup[] = [
         permission: "insurance.view",
       },
       {
+        label: "المصاريف",
+        path: "/admin/expenses",
+        icon: TrendingUp,
+        permission: "expenses.view",
+      },
+      {
+        label: "الخزينة",
+        path: "/admin/treasury",
+        icon: Wallet,
+        permission: "treasury.view",
+      },
+      {
+        label: "دفتر اليومية",
+        path: "/admin/journal",
+        icon: BookOpen,
+        permission: "journal.view",
+      },
+      {
         label: "زاتكا",
         path: "/admin/zatca",
         icon: LayoutGrid,
@@ -146,12 +166,6 @@ export const adminSidebarGroups: AdminSidebarGroup[] = [
         path: "/admin/reports",
         icon: BarChart2,
         permission: "reports.sales",
-      },
-      {
-        label: "التكاليف والأرباح",
-        path: "/admin/expenses",
-        icon: TrendingUp,
-        permission: "reports.profit",
       },
     ],
   },

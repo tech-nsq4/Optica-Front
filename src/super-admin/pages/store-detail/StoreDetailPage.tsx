@@ -81,7 +81,7 @@ export function StoreDetailPage() {
   const usageData = usageQuery.data?.data.usage ?? fallbackUsage;
 
   return (
-    <div className="p-5 max-w-6xl mx-auto space-y-4" dir="rtl">
+    <div className="p-5 mx-auto space-y-4" dir="rtl">
 
       <StoreDetailHeader
         name={s.name}

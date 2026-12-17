@@ -12,7 +12,7 @@ export function SettingsPage() {
   const [tab, setTab] = useState("general");
 
   return (
-    <div className="p-5 max-w-5xl mx-auto space-y-4" dir="rtl">
+    <div className="p-5  mx-auto space-y-4" dir="rtl">
       <SettingsHeader />
 
       {/* Tabs Card */}

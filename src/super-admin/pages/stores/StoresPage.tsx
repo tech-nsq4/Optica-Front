@@ -30,7 +30,7 @@ export function StoresPage() {
   const statusCounts = data?.meta.status_counts;
 
   return (
-    <div className="p-5 max-w-7xl mx-auto space-y-4" dir="rtl">
+    <div className="p-5  mx-auto space-y-4" dir="rtl">
       <StoresHeader total={data?.meta.total} />
 
       <div className="flex justify-end">

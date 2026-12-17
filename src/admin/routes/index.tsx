@@ -139,6 +139,72 @@ const ComingSoonPage = lazy(() =>
   }))
 );
 
+const PurchasesPage = lazy(() =>
+  import("@/admin/pages/purchases/PurchasesPage").then((m) => ({
+    default: m.PurchasesPage,
+  }))
+);
+
+const PurchaseNewPage = lazy(() =>
+  import("@/admin/pages/purchases/PurchaseNewPage").then((m) => ({
+    default: m.PurchaseNewPage,
+  }))
+);
+
+const PurchaseDetailPage = lazy(() =>
+  import("@/admin/pages/purchases/PurchaseDetailPage").then((m) => ({
+    default: m.PurchaseDetailPage,
+  }))
+);
+
+const PurchaseEditPage = lazy(() =>
+  import("@/admin/pages/purchases/PurchaseEditPage").then((m) => ({
+    default: m.PurchaseEditPage,
+  }))
+);
+
+const ExpensesPage = lazy(() =>
+  import("@/admin/pages/expenses/ExpensesPage").then((m) => ({
+    default: m.ExpensesPage,
+  }))
+);
+
+const ExpenseNewPage = lazy(() =>
+  import("@/admin/pages/expenses/ExpenseNewPage").then((m) => ({
+    default: m.ExpenseNewPage,
+  }))
+);
+
+const ExpenseDetailPage = lazy(() =>
+  import("@/admin/pages/expenses/ExpenseDetailPage").then((m) => ({
+    default: m.ExpenseDetailPage,
+  }))
+);
+
+const ExpenseEditPage = lazy(() =>
+  import("@/admin/pages/expenses/ExpenseEditPage").then((m) => ({
+    default: m.ExpenseEditPage,
+  }))
+);
+
+const TreasuryPage = lazy(() =>
+  import("@/admin/pages/treasury/TreasuryPage").then((m) => ({
+    default: m.TreasuryPage,
+  }))
+);
+
+const JournalPage = lazy(() =>
+  import("@/admin/pages/journal/JournalPage").then((m) => ({
+    default: m.JournalPage,
+  }))
+);
+
+const ProductImportPage = lazy(() =>
+  import("@/admin/pages/import/ProductImportPage").then((m) => ({
+    default: m.ProductImportPage,
+  }))
+);
+
 const InvoicesPage = lazy(() =>
   import("@/admin/pages/invoices/InvoicesPage").then((m) => ({
     default: m.InvoicesPage,
@@ -223,8 +289,18 @@ export const adminRouteTree = {
             { path: "/admin/inventory",          element: <InventoryPage /> },
             { path: "/admin/inventory/new",      element: <ProductNewPage /> },
             { path: "/admin/inventory/:id/edit", element: <ProductEditPage /> },
-            { path: "/admin/purchases",          element: <ComingSoonPage /> },
+            { path: "/admin/inventory/import",   element: <ProductImportPage /> },
+            { path: "/admin/purchases",          element: <PurchasesPage /> },
+            { path: "/admin/purchases/new",      element: <PurchaseNewPage /> },
+            { path: "/admin/purchases/:id/edit", element: <PurchaseEditPage /> },
+            { path: "/admin/purchases/:id",      element: <PurchaseDetailPage /> },
             { path: "/admin/suppliers",          element: <SuppliersPage /> },
+            { path: "/admin/expenses",           element: <ExpensesPage /> },
+            { path: "/admin/expenses/new",       element: <ExpenseNewPage /> },
+            { path: "/admin/expenses/:id",       element: <ExpenseDetailPage /> },
+            { path: "/admin/expenses/:id/edit",  element: <ExpenseEditPage /> },
+            { path: "/admin/treasury",           element: <TreasuryPage /> },
+            { path: "/admin/journal",            element: <JournalPage /> },
             { path: "/admin/transfers",          element: <ComingSoonPage /> },
 
             // المالية
@@ -234,7 +310,6 @@ export const adminRouteTree = {
             { path: "/admin/insurance",      element: <InsurancePage /> },
             { path: "/admin/zatca",          element: <ComingSoonPage /> },
             { path: "/admin/reports",        element: <ReportsPage /> },
-            { path: "/admin/expenses",       element: <ComingSoonPage /> },
 
             // الإدارة
             { path: "/admin/employees",      element: <EmployeesPage /> },
