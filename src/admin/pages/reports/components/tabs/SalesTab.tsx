@@ -1,169 +1,129 @@
-import { useEffect } from "react";
-import { cn } from "@/shared/lib/utils";
-import { TrendingUp, TrendingDown, FileText, Receipt } from "lucide-react";
-import { useSalesReport } from "@/admin/hooks/useReports";
-import type { ReportParams } from "@/admin/services/reports.service";
-import type { ExportRegistrar } from "../../types";
-import { salesCsv } from "../../helpers";
-import { clampPct } from "../../helpers";
-import {
-  Loading,
-  ErrorBox,
-  EmptyBox,
-  Money,
-  KpiCard,
-  TableCard,
-  Head,
-  TD,
-  TR,
-} from "../shared";
+import type { SalesReportData } from "@/admin/services/reports.service";
 
-interface SalesTabProps {
-  params: ReportParams;
-  onExport: ExportRegistrar;
+const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
+
+function formatAmount(halalas: number): string {
+  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function SalesTab({ params, onExport }: SalesTabProps) {
-  const { data, isLoading, isError, isFetching, refetch } = useSalesReport(params);
-  const report = data?.data;
+function formatNumber(n: number): string {
+  return n.toLocaleString("ar-SA");
+}
 
-  useEffect(() => {
-    if (!report) return;
-    onExport(() => salesCsv(report, String(params.preset)));
-    return () => onExport(null);
-  }, [report, params.preset, onExport]);
-
-  if (isLoading) return <Loading />;
-  if (isError || !report) return <ErrorBox onRetry={() => void refetch()} />;
-
-  const kpis = report.kpis;
-  const change = kpis.net_sales_change_pct;
-  const isEmpty = report.by_category.length === 0 && report.top_products.length === 0;
+export function SalesTab({ data }: { data: SalesReportData }) {
+  const { kpis, summary, by_category, top_products } = data;
 
   return (
-    <div className={cn("space-y-5 transition-opacity", isFetching && "opacity-60")}>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <KpiCard
-          icon={TrendingUp}
-          tone="indigo"
-          label="صافي المبيعات"
-          badge={
-            change != null && (
-              <span
-                className={cn(
-                  "flex items-center gap-1 text-xs font-semibold",
-                  change >= 0 ? "text-emerald-600" : "text-red-600"
-                )}
-              >
-                {change >= 0 ? (
-                  <TrendingUp className="h-3 w-3" />
-                ) : (
-                  <TrendingDown className="h-3 w-3" />
-                )}
-                <span dir="ltr">{Number(Math.abs(change).toFixed(1))}%</span>
-              </span>
-            )
-          }
-        >
-          <Money halalas={kpis.net_sales} />
-        </KpiCard>
-
-        <KpiCard
-          icon={FileText}
-          tone="blue"
-          label="عدد الفواتير"
-          footer={
-            kpis.credit_note_count > 0 ? (
-              <p className="text-xs text-red-500 mt-1">
-                مرتجعات: {kpis.credit_note_count}
-              </p>
-            ) : null
-          }
-        >
-          {kpis.invoice_count}
-        </KpiCard>
-
-        <KpiCard icon={Receipt} tone="emerald" label="متوسط الفاتورة">
-          <Money halalas={kpis.avg_invoice} />
-        </KpiCard>
+    <div className="space-y-6">
+      {/* KPIs */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
+          <p className="text-xs text-slate-500 mb-1">صافي المبيعات</p>
+          <p className="text-2xl font-bold text-indigo-600">
+            {formatAmount(kpis.net_sales)} <span className="text-sm">ر.س</span>
+          </p>
+        </div>
+        <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
+          <p className="text-xs text-slate-500 mb-1">عدد الفواتير</p>
+          <p className="text-2xl font-bold text-slate-900">{formatNumber(kpis.invoice_count)}</p>
+        </div>
+        <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
+          <p className="text-xs text-slate-500 mb-1">متوسط الفاتورة</p>
+          <p className="text-2xl font-bold text-slate-900">
+            {formatAmount(kpis.avg_invoice)} <span className="text-sm">ر.س</span>
+          </p>
+        </div>
+        <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
+          <p className="text-xs text-slate-500 mb-1">نظارات مُسلّمة</p>
+          <p className="text-2xl font-bold text-slate-900">{formatNumber(kpis.glasses_delivered)}</p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <KpiCard label="النظارات المُسلّمة" valueClass="text-xl">
-          {kpis.glasses_delivered}
-        </KpiCard>
-        <KpiCard label="متوسط أيام التجهيز" valueClass="text-xl">
-          {kpis.avg_fulfillment_days != null
-            ? `${kpis.avg_fulfillment_days} يوم`
-            : "—"}
-        </KpiCard>
-      </div>
-
-      {report.by_category.length > 0 && (
-        <div
-          className="rounded-2xl bg-white p-5"
-          style={{ boxShadow: "rgba(53, 55, 81, 0.06) 0px 6px 24px 0px" }}
-        >
-          <h3 className="text-sm font-bold text-slate-800 mb-4">
-            المبيعات حسب الفئة
-          </h3>
-          <div className="space-y-4">
-            {report.by_category.map(cat => (
-              <div key={cat.category_id}>
-                <div className="mb-1.5 flex items-center justify-between gap-4">
-                  <span className="text-sm font-semibold text-slate-700">
-                    {cat.category_name}
-                  </span>
-                  <span className="text-sm font-bold text-slate-800">
-                    <Money halalas={cat.amount} />
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="h-2 flex-1 rounded-full bg-slate-100 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-indigo-500"
-                      style={{ width: `${clampPct(cat.pct)}%` }}
-                    />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* By Category */}
+        <div className="rounded-xl bg-white overflow-hidden border border-slate-100" style={{ boxShadow: SHADOW }}>
+          <div className="px-6 py-4 bg-slate-50 border-b border-slate-200">
+            <h3 className="text-lg font-semibold text-slate-900">المبيعات حسب الفئة</h3>
+          </div>
+          {by_category.length === 0 ? (
+            <div className="p-6 text-center text-slate-500">لا توجد بيانات</div>
+          ) : (
+            <ul className="space-y-5 p-6">
+              {by_category.map((cat) => (
+                <li key={cat.category_id}>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <span className="text-sm font-medium text-slate-800">{cat.name}</span>
+                    <span className="text-sm font-semibold text-slate-900">{formatAmount(cat.taxable)} ر.س</span>
                   </div>
-                  <span
-                    className="w-10 text-left text-xs text-slate-400 tabular-nums"
-                    dir="ltr"
-                  >
-                    {cat.pct}%
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-indigo-500 rounded-full"
+                        style={{ width: `${cat.share_pct}%` }}
+                      />
+                    </div>
+                    <span className="w-10 text-left text-xs tabular-nums text-slate-500">{cat.share_pct}%</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Top Products */}
+        <div className="rounded-xl bg-white overflow-hidden border border-slate-100" style={{ boxShadow: SHADOW }}>
+          <div className="px-6 py-4 bg-slate-50 border-b border-slate-200">
+            <h3 className="text-lg font-semibold text-slate-900">أفضل المنتجات</h3>
+            <p className="text-sm text-slate-500">مرتبة حسب قيمة المبيعات</p>
+          </div>
+          {top_products.length === 0 ? (
+            <div className="p-6 text-center text-slate-500">لا توجد بيانات</div>
+          ) : (
+            <ol className="divide-y divide-slate-100">
+              {top_products.map((product, i) => (
+                <li key={product.product_id} className="flex items-center gap-4 px-6 py-3.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold tabular-nums text-slate-600">
+                    {i + 1}
                   </span>
-                </div>
-              </div>
-            ))}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-900">{product.name}</p>
+                    <p className="text-xs text-slate-500">الكمية: {formatNumber(product.qty)}</p>
+                  </div>
+                  <div className="text-left">
+                    <span className="block text-sm font-semibold text-slate-900">{formatAmount(product.sales)} ر.س</span>
+                    <p className="text-xs tabular-nums text-emerald-600">هامش {product.margin_pct}%</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+
+      {/* Summary */}
+      <div className="rounded-xl bg-white overflow-hidden border border-slate-100" style={{ boxShadow: SHADOW }}>
+        <div className="px-6 py-4 bg-slate-50 border-b border-slate-200">
+          <h3 className="text-lg font-semibold text-slate-900">ملخص المبيعات</h3>
+        </div>
+        <div className="grid grid-cols-2 gap-3 p-6 md:grid-cols-4">
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs text-slate-500">الإجمالي</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900">{formatAmount(summary.gross)} ر.س</p>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs text-slate-500">الخصم</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900">{formatAmount(summary.discount)} ر.س</p>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="text-xs text-slate-500">الضريبة</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900">{formatAmount(summary.vat)} ر.س</p>
+          </div>
+          <div className="rounded-lg bg-indigo-50 p-4">
+            <p className="text-xs text-indigo-700">الصافي</p>
+            <p className="mt-1 text-lg font-semibold text-indigo-700">{formatAmount(summary.net)} ر.س</p>
           </div>
         </div>
-      )}
-
-      {report.top_products.length > 0 && (
-        <TableCard title="المنتجات الأكثر مبيعاً">
-          <Head cols={["المنتج", "الكمية", "المبلغ"]} />
-          <tbody>
-            {report.top_products.map((p, i) => (
-              <tr key={`${p.sku}-${i}`} className={TR}>
-                <td className={TD}>
-                  <p className="font-semibold text-slate-800">{p.name}</p>
-                  <p className="text-xs text-slate-400 font-mono">{p.sku}</p>
-                </td>
-                <td className={cn(TD, "text-slate-600 tabular-nums")}>{p.qty}</td>
-                <td className={cn(TD, "font-bold text-slate-800 whitespace-nowrap")}>
-                  <Money halalas={p.amount} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </TableCard>
-      )}
-
-      {isEmpty && (
-        <EmptyBox
-          icon={<FileText className="h-10 w-10" />}
-          message="لا توجد بيانات للفترة المحددة."
-        />
-      )}
+      </div>
     </div>
   );
 }

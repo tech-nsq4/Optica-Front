@@ -1,125 +1,88 @@
-import { useEffect } from "react";
-import { cn } from "@/shared/lib/utils";
-import { Package } from "lucide-react";
-import { useStockReport } from "@/admin/hooks/useReports";
-import type { ReportParams } from "@/admin/services/reports.service";
-import type { ExportRegistrar } from "../../types";
-import { stockCsv } from "../../helpers";
-import {
-  Loading,
-  ErrorBox,
-  EmptyBox,
-  Money,
-  KpiCard,
-  TableCard,
-  Head,
-  TD,
-  TR,
-} from "../shared";
+import type { StockReportData } from "@/admin/services/reports.service";
 
-interface StockTabProps {
-  params: ReportParams;
-  onExport: ExportRegistrar;
+const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
+
+function formatAmount(halalas: number): string {
+  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function StockTab({ params, onExport }: StockTabProps) {
-  const { data, isLoading, isError, isFetching, refetch } = useStockReport(params);
-  const report = data?.data;
+function formatNumber(n: number): string {
+  return n.toLocaleString("ar-SA");
+}
 
-  useEffect(() => {
-    if (!report) return;
-    onExport(() => stockCsv(report, String(params.preset)));
-    return () => onExport(null);
-  }, [report, params.preset, onExport]);
-
-  if (isLoading) return <Loading />;
-  if (isError || !report) return <ErrorBox onRetry={() => void refetch()} />;
-
-  const kpis = report.kpis;
-  const noIssues = report.low_stock.length === 0 && report.dead_stock.length === 0;
+export function StockTab({ data }: { data: StockReportData }) {
+  const { kpis, low_stock } = data;
 
   return (
-    <div className={cn("space-y-5 transition-opacity", isFetching && "opacity-60")}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard label="قيمة المخزون" valueClass="text-xl">
-          <Money halalas={kpis.valuation_cost} />
-        </KpiCard>
-        <KpiCard label="المنتجات النشطة" valueClass="text-xl">
-          {kpis.active_skus}
-        </KpiCard>
-        <KpiCard label="مخزون منخفض" valueClass="text-xl text-amber-600">
-          {kpis.low_stock_count}
-        </KpiCard>
-        <KpiCard
-          label="مخزون راكد"
-          valueClass="text-xl text-red-600"
-          footer={
-            <p className="text-xs text-slate-400 mt-1">
-              <Money halalas={kpis.dead_stock_value} />
-            </p>
-          }
-        >
-          {kpis.dead_stock_count}
-        </KpiCard>
+    <div className="space-y-6">
+      {/* KPIs */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
+          <p className="text-xs text-slate-500 mb-1">قيمة المخزون</p>
+          <p className="text-2xl font-bold text-indigo-600">
+            {formatAmount(kpis.valuation_cost)} <span className="text-sm">ر.س</span>
+          </p>
+        </div>
+        <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
+          <p className="text-xs text-slate-500 mb-1">أصناف نشطة</p>
+          <p className="text-2xl font-bold text-slate-900">{formatNumber(kpis.active_skus)}</p>
+        </div>
+        <div className="rounded-xl bg-white p-5 border border-amber-100" style={{ boxShadow: SHADOW }}>
+          <p className="text-xs text-amber-700 mb-1">تحت حد الطلب</p>
+          <p className="text-2xl font-bold text-amber-600">{formatNumber(kpis.low_stock_count)}</p>
+        </div>
+        <div className="rounded-xl bg-white p-5 border border-rose-100" style={{ boxShadow: SHADOW }}>
+          <p className="text-xs text-rose-700 mb-1">مخزون راكد</p>
+          <p className="text-2xl font-bold text-rose-600">{formatNumber(kpis.dead_stock_count)}</p>
+        </div>
       </div>
 
-      {report.low_stock.length > 0 && (
-        <TableCard title="المخزون المنخفض">
-          <Head cols={["المنتج", "الكمية الحالية", "نقطة الطلب"]} />
-          <tbody>
-            {report.low_stock.map((item, i) => (
-              <tr key={`${item.sku}-${i}`} className={TR}>
-                <td className={TD}>
-                  <p className="font-semibold text-slate-800">{item.name}</p>
-                  <p className="text-xs text-slate-400 font-mono">{item.sku}</p>
-                </td>
-                <td className={cn(TD, "text-amber-600 font-bold tabular-nums")}>
-                  {item.stock}
-                </td>
-                <td className={cn(TD, "text-slate-600 tabular-nums")}>
-                  {item.reorder_point}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </TableCard>
-      )}
-
-      {report.dead_stock.length > 0 && (
-        <TableCard title={`المخزون الراكد (أكثر من ${kpis.dead_stock_days} يوم)`}>
-          <Head cols={["المنتج", "الكمية", "التكلفة", "الأيام"]} />
-          <tbody>
-            {report.dead_stock.map((item, i) => (
-              <tr key={`${item.sku}-${i}`} className={TR}>
-                <td className={TD}>
-                  <p className="font-semibold text-slate-800">{item.name}</p>
-                  <p className="text-xs text-slate-400 font-mono">{item.sku}</p>
-                </td>
-                <td className={cn(TD, "text-slate-600 tabular-nums")}>{item.stock}</td>
-                <td className={cn(TD, "text-slate-800 whitespace-nowrap")}>
-                  <Money halalas={item.cost} />
-                </td>
-                <td className={cn(TD, "text-red-600 font-bold tabular-nums")}>
-                  {item.days_since_sale}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </TableCard>
-      )}
-
-      {noIssues && (
-        <EmptyBox
-          icon={<Package className="h-10 w-10" />}
-          message="لا يوجد مخزون منخفض أو راكد حاليًا."
-        />
-      )}
-
-      {report.as_of && (
-        <p className="text-xs text-slate-400 text-center">
-          بيانات المخزون حتى {new Date(report.as_of).toLocaleString("ar-SA")}
-        </p>
-      )}
+      {/* Low Stock Table */}
+      <div className="rounded-xl bg-white overflow-hidden border border-slate-100" style={{ boxShadow: SHADOW }}>
+        <div className="px-6 py-4 bg-slate-50 border-b border-slate-200">
+          <h3 className="text-lg font-semibold text-slate-900">منتجات تحت حد الطلب</h3>
+          <p className="text-sm text-slate-500">أصناف تحتاج إلى إعادة طلب</p>
+        </div>
+        {low_stock.length === 0 ? (
+          <div className="p-12 text-center">
+            <p className="text-lg font-medium text-slate-900 mb-1">المخزون في وضع جيد</p>
+            <p className="text-sm text-slate-500">لا توجد منتجات تحت حد الطلب حاليًا.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-slate-50 border-b border-slate-200">
+                <tr>
+                  <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700">المنتج</th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700">SKU</th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700">الكمية الحالية</th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold text-slate-700">حد الطلب</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {low_stock.map((item) => (
+                  <tr key={item.product_id} className="hover:bg-slate-50">
+                    <td className="px-6 py-4 text-sm font-medium text-slate-900">{item.name}</td>
+                    <td className="px-6 py-4 text-xs font-mono text-slate-500">{item.sku}</td>
+                    <td className="px-6 py-4 text-sm text-right">
+                      {item.qty <= 0 ? (
+                        <span className="inline-flex items-center rounded-full bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700">
+                          نفد
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">
+                          {formatNumber(item.qty)}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-slate-700 text-right">{formatNumber(item.min_stock)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
