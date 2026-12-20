@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpticFlow - Super Admin</title>
+    <style>
+      body > div[style*="position: fixed"],
+      body > div[style*="position: absolute"],
+      body > iframe[style*="position: fixed"],
+      body > iframe[style*="position: absolute"] {
+        display: none !important;
+      }
+      [id*="shield"],
+      [id*="extension"],
+      [class*="extension"],
+      [data-extension],
+      div[style*="z-index: 2147483647"],
+      iframe[style*="z-index: 2147483647"] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
