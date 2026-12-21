@@ -1,0 +1,13 @@
+export { SalesTab } from "./SalesTab";
+export { VATTab } from "./VATTab";
+export { StaffTab } from "./StaffTab";
+export { StockTab } from "./StockTab";
+export { BranchesTab } from "./BranchesTab";
+export { PaymentsTab } from "./PaymentsTab";
+export { ProductsTab } from "./ProductsTab";
+export { CategoriesTab } from "./CategoriesTab";
+export { InsuranceTab } from "./InsuranceTab";
+export { MovementsTab } from "./MovementsTab";
+export { AsOfTab } from "./AsOfTab";
+export { OrdersTab } from "./OrdersTab";
+export { ProfitsTab } from "./ProfitsTab";
