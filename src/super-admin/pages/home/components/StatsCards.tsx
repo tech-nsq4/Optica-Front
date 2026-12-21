@@ -7,6 +7,7 @@ import {
   AlertCircle,
   type LucideIcon,
 } from "lucide-react";
+import { toSAR } from "@/shared/lib/format";
 import type { DashboardKpis, DashboardSummary } from "@/super-admin/services/dashboard.service";
 
 interface Props {
@@ -48,7 +49,7 @@ const numberFormatter = new Intl.NumberFormat("en-US");
 const formatNumber = (n: number) => numberFormatter.format(n);
 
 function buildCards(kpis?: DashboardKpis, summary?: DashboardSummary): StatCardData[] {
-  const overdueAmount = kpis?.overdue.amount ?? 0;
+  const overdueAmount = toSAR(kpis?.overdue.amount ?? 0);
   const mrrChange = kpis?.mrr.change_percent ?? null;
   const acceptance = kpis?.subscriber_invoices_this_month.zatca_acceptance_percent ?? null;
 
@@ -61,7 +62,7 @@ function buildCards(kpis?: DashboardKpis, summary?: DashboardSummary): StatCardD
   return [
     {
       label: "الإيراد الشهري MRR",
-      value: kpis ? formatNumber(kpis.mrr.amount) : EMPTY_VALUE,
+      value: kpis ? formatNumber(toSAR(kpis.mrr.amount)) : EMPTY_VALUE,
       unit: CURRENCY,
       delta: mrrChange,
       sub: mrrChange != null ? kpis?.mrr.comparison_label ?? "" : "لا توجد بيانات مقارنة",

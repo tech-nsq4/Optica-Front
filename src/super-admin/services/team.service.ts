@@ -52,7 +52,15 @@ export interface RoleMatrixResponse {
   };
 }
 
-// ─── Service ──────────────────────────────────────────────────────────────────
+export interface ChangePasswordBody {
+  password: string;
+  password_confirmation: string;
+  logout_all: boolean;
+}
+
+export interface ChangePasswordResponse {
+  message: string;
+}
 
 export const teamService = {
   list: () => api.get<TeamMembersResponse>("admin/team"),
@@ -67,6 +75,10 @@ export const teamService = {
 
   suspend: (id: number) =>
     api.post<InviteMemberResponse>(`admin/team/${id}/suspend`, {}),
+
   activate: (id: number) =>
     api.put<InviteMemberResponse>(`admin/team/${id}`, { is_active: true, status: "active" }),
+
+  changePassword: (id: number, body: ChangePasswordBody) =>
+    api.post<ChangePasswordResponse>(`admin/team/${id}/password`, body),
 };

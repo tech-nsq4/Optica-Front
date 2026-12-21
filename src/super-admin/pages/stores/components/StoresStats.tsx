@@ -1,5 +1,6 @@
 import { Store, CheckCircle2, Clock, AlertTriangle, Wallet } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { toSAR } from "@/shared/lib/format";
 import type { Subscriber } from "@/super-admin/services/subscribers.service";
 import type { Filter } from "./StoresFilters";
 
@@ -23,14 +24,14 @@ const cards_config = [
 ] as const;
 
 export function StoresStats({ counts, subscribers, active, onSelect }: Props) {
-  const pageMRR = subscribers.reduce((a, s) => a + (s.subscription?.monthly_amount ?? 0), 0);
+  const pageMRR = subscribers.reduce((a, s) => a + toSAR(s.subscription?.monthly_amount ?? 0), 0);
 
   const values: Record<string, string> = {
     all:     fmt(counts?.all),
     active:  fmt(counts?.active),
     trial:   fmt(counts?.trial),
     overdue: fmt(counts?.overdue),
-    mrr:     `${pageMRR.toLocaleString("en-US")} ر.س`,
+    mrr:     `${pageMRR.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ر.س`,
   };
 
   return (

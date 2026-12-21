@@ -50,3 +50,10 @@ export function useActivateTeamMember() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["super-admin", "team", "members"] }),
   });
 }
+
+export function useChangeTeamMemberPassword() {
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: { password: string; password_confirmation: string; logout_all: boolean } }) =>
+      teamService.changePassword(id, body),
+  });
+}

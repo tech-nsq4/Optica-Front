@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import {
   subscribersService,
   type SubscribersParams,
@@ -30,6 +31,26 @@ export function useSubscriberUsage(id: number) {
     enabled:  !!id,
     staleTime: 1000 * 60,
   });
+}
+
+// جيب الـ usage لقايمة من المحلات بالتوازي وارجع map من id -> users.used
+export function useSubscribersUsage(ids: number[]) {
+  const results = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ["super-admin", "subscribers", id, "usage"],
+      queryFn:  () => subscribersService.getUsage(id),
+      enabled:  ids.length > 0,
+      staleTime: 1000 * 60 * 5,
+    })),
+  });
+
+  const usersMap: Record<number, number> = {};
+  ids.forEach((id, i) => {
+    const used = results[i]?.data?.data?.usage?.users?.used;
+    if (used != null) usersMap[id] = used;
+  });
+
+  return usersMap;
 }
 
 export function useAuditLogs(

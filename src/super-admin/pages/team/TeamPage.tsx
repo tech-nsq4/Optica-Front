@@ -7,12 +7,14 @@ import {
   useSuspendTeamMember,
   useActivateTeamMember,
   useUpdateTeamMember,
+  useChangeTeamMemberPassword,
 } from "@/super-admin/hooks/useTeam";
 import type { TeamMember } from "@/super-admin/services/team.service";
-import { TeamHeader } from "./TeamHeader";
-import { MembersTable } from "./MembersTable";
-import { PermissionsTable } from "./PermissionsTable";
-import { AddMemberModal } from "./AddMemberModal";
+import { TeamHeader }        from "./TeamHeader";
+import { MembersTable }      from "./MembersTable";
+import { PermissionsTable }  from "./PermissionsTable";
+import { AddMemberModal }    from "./AddMemberModal";
+import { ChangePasswordModal } from "./ChangePasswordModal";
 
 function errorText(err: unknown): string {
   const e = err as {
@@ -28,13 +30,15 @@ export function TeamPage() {
     open: false,
     member: null,
   });
+  const [pwModal, setPwModal] = useState<TeamMember | null>(null);
 
   const membersQuery = useTeamMembers();
   const matrixQuery = useTeamRoleMatrix();
-  const inviteMutation = useInviteMember();
-  const suspendMutation  = useSuspendTeamMember();
-  const activateMutation = useActivateTeamMember();
-  const updateMutation   = useUpdateTeamMember();
+  const inviteMutation    = useInviteMember();
+  const suspendMutation   = useSuspendTeamMember();
+  const activateMutation  = useActivateTeamMember();
+  const updateMutation    = useUpdateTeamMember();
+  const changePwMutation  = useChangeTeamMemberPassword();
 
   const members = membersQuery.data?.data.members ?? [];
   const roles = matrixQuery.data?.data.roles ?? [];
@@ -96,6 +100,10 @@ export function TeamPage() {
             updateMutation.reset();
             setModal({ open: true, member: m });
           }}
+          onChangePassword={(m) => {
+            changePwMutation.reset();
+            setPwModal(m);
+          }}
           suspendingId={suspendMutation.isPending ? suspendMutation.variables : null}
           activatingId={
             updateMutation.isPending && !modal.open
@@ -126,6 +134,21 @@ export function TeamPage() {
           }
           updating={updateMutation.isPending}
           error={modalError}
+        />
+      )}
+
+      {pwModal && (
+        <ChangePasswordModal
+          member={pwModal}
+          onClose={() => { changePwMutation.reset(); setPwModal(null); }}
+          onSubmit={(body) =>
+            changePwMutation.mutate(
+              { id: pwModal.id, body },
+              { onSuccess: () => setPwModal(null) }
+            )
+          }
+          loading={changePwMutation.isPending}
+          error={changePwMutation.isError ? errorText(changePwMutation.error) : null}
         />
       )}
     </div>

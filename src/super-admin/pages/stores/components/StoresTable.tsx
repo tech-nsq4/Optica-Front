@@ -6,6 +6,7 @@ import type { Subscriber } from "@/super-admin/services/subscribers.service";
 
 interface Props {
   subscribers: Subscriber[];
+  usersMap: Record<number, number>;
   total: number;
   page: number;
   lastPage: number;
@@ -48,18 +49,19 @@ function statusBadge(s: Subscriber) {
   const base = statusConfig[s.status] ?? statusConfig.suspended;
   let label = base.label;
   if (s.status === "trial" && s.trial_days_remaining != null) {
-    label = Math.floor(Math.abs(s.trial_days_remaining)) > 0
-      ? `تجربة · باقي ${daysLabel(s.trial_days_remaining)}`
-      : "تجربة · ينتهي اليوم";
+    const days = Math.floor(s.trial_days_remaining);
+    if (days > 0)        label = `تجربة · باقي ${daysLabel(days)}`;
+    else if (days === 0) label = "تجربة · ينتهي اليوم";
+    else                 label = "تجربة · منتهية";
   } else if (s.status === "overdue" && s.past_due_days) {
     label = `متأخر ${daysLabel(s.past_due_days)}`;
   }
   return { ...base, label };
 }
 
-export function StoresTable({ subscribers, page, lastPage, fetching, onPageChange }: Props) {
+export function StoresTable({ subscribers, usersMap, page, lastPage, fetching, onPageChange }: Props) {
   const navigate = useNavigate();
-  const pageMRR = subscribers.reduce((a, s) => a + (s.subscription?.monthly_amount ?? 0), 0);
+  const pageMRR = subscribers.reduce((a, s) => a + toSAR(s.subscription?.monthly_amount ?? 0), 0);
 
   const headers = ["المحل", "المالك", "الباقة", "الفروع", "المستخدمون", "فواتير الشهر", "الاشتراك الشهري", "زاتكا", "الحالة"];
 
@@ -125,7 +127,9 @@ export function StoresTable({ subscribers, page, lastPage, fetching, onPageChang
                   </td>
 
                   <td className="px-4 py-3.5 text-center text-sm font-semibold text-slate-600">{s.branches_count}</td>
-                  <td className="px-4 py-3.5 text-center text-sm font-semibold text-slate-600">{s.users_count}</td>
+                  <td className="px-4 py-3.5 text-center text-sm font-semibold text-slate-600">
+                    {usersMap[s.id] ?? s.users_count}
+                  </td>
                   <td className="px-4 py-3.5 text-center text-sm font-semibold text-slate-600">
                     {(s.invoices_this_month ?? 0).toLocaleString("en-US")}
                   </td>

@@ -1,5 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { TrendingUp, TrendingDown } from "lucide-react";
+import { toSAR } from "@/shared/lib/format";
 import type { MrrSeries } from "@/super-admin/services/dashboard.service";
 
 interface Props {
@@ -22,8 +23,11 @@ function CustomTooltip({ active, payload, label }: any) {
 }
 
 export function RevenueChart({ series }: Props) {
-  const last = series[series.length - 1];
-  const prev = series[series.length - 2];
+  // حول المبالغ من هللة لريال
+  const sarSeries = series.map(s => ({ ...s, amount: toSAR(s.amount) }));
+
+  const last = sarSeries[sarSeries.length - 1];
+  const prev = sarSeries[sarSeries.length - 2];
   const lastMonth = last?.label ?? "";
 
   const change =
@@ -69,7 +73,7 @@ export function RevenueChart({ series }: Props) {
 
       <div className="min-h-[240px] flex-1" dir="ltr">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={series} barSize={38} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
+          <BarChart data={sarSeries} barSize={38} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="barActive" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#6366f1" />
@@ -86,11 +90,11 @@ export function RevenueChart({ series }: Props) {
               axisLine={false}
               tickLine={false}
               tick={{ fontSize: 10, fill: "#cbd5e1" }}
-              tickFormatter={(v) => `${v / 1000}k`}
+              tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
             />
             <Tooltip content={<CustomTooltip />} cursor={{ fill: "#f8fafc", radius: 8 }} />
             <Bar dataKey="amount" radius={[8, 8, 0, 0]}>
-              {series.map((d, i) => (
+              {sarSeries.map((d, i) => (
                 <Cell key={i} fill={d.label === lastMonth ? "url(#barActive)" : "url(#barIdle)"} />
               ))}
             </Bar>

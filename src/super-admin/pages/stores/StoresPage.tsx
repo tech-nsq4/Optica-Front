@@ -3,7 +3,7 @@ import { StoresHeader }               from "./components/StoresHeader";
 import { StoresStats }                from "./components/StoresStats";
 import { StoresFilters, type Filter } from "./components/StoresFilters";
 import { StoresTable }                from "./components/StoresTable";
-import { useSubscribers }             from "@/super-admin/hooks/useSubscribers";
+import { useSubscribers, useSubscribersUsage } from "@/super-admin/hooks/useSubscribers";
 
 const PER_PAGE = 25;
 
@@ -40,6 +40,7 @@ export function StoresPage() {
   const subscribers  = data?.data.subscribers ?? [];
   const meta         = data?.meta;
   const statusCounts = meta?.status_counts;
+  const usersMap     = useSubscribersUsage(subscribers.map(s => s.id));
 
   return (
     <div className="mx-auto  space-y-5 p-5" dir="rtl">
@@ -78,6 +79,7 @@ export function StoresPage() {
       ) : (
         <StoresTable
           subscribers={subscribers}
+          usersMap={usersMap}
           total={meta?.total ?? 0}
           page={meta?.current_page ?? page}
           lastPage={meta?.last_page ?? 1}

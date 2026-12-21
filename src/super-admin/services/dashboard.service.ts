@@ -44,6 +44,7 @@ export interface RecentSubscriber {
   branches_count: number;
   status: "trial" | "active" | "suspended" | "cancelled";
   trial_days_remaining: number | null;
+  trial_ends_at: string | null;
   created_at: string;
 }
 

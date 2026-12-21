@@ -1,4 +1,4 @@
-import { Loader2, Pencil, Lock, Inbox, UserCheck, UserX } from "lucide-react";
+import { Loader2, Pencil, Lock, Inbox, UserCheck, UserX, KeyRound } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import type { TeamMember } from "@/super-admin/services/team.service";
 import {
@@ -28,6 +28,7 @@ interface Props {
   onSuspend: (m: TeamMember) => void;
   onActivate: (m: TeamMember) => void;
   onEdit: (m: TeamMember) => void;
+  onChangePassword: (m: TeamMember) => void;
   suspendingId?: number | null;
   activatingId?: number | null;
 }
@@ -56,6 +57,7 @@ export function MembersTable({
   onSuspend,
   onActivate,
   onEdit,
+  onChangePassword,
   suspendingId,
   activatingId,
 }: Props) {
@@ -153,6 +155,14 @@ export function MembersTable({
                             >
                               <Pencil className="h-3 w-3" />
                               تعديل
+                            </button>
+
+                            <button
+                              onClick={() => onChangePassword(m)}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-100 transition hover:bg-amber-50 hover:text-amber-600"
+                            >
+                              <KeyRound className="h-3 w-3" />
+                              كلمة المرور
                             </button>
 
                             {isSuspended ? (

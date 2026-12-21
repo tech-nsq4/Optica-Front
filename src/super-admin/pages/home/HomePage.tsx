@@ -1,6 +1,8 @@
 ﻿import { useEffect, useState } from "react";
 import { dashboardService } from "@/super-admin/services/dashboard.service";
+import { subscribersService } from "@/super-admin/services/subscribers.service";
 import type { DashboardData } from "@/super-admin/services/dashboard.service";
+import type { Subscriber } from "@/super-admin/services/subscribers.service";
 import { StatsCards }          from "./components/StatsCards";
 import { DashboardHeader }     from "./components/DashboardHeader";
 import { RevenueChart }        from "./components/RevenueChart";
@@ -12,18 +14,22 @@ const ERROR_MESSAGE = "تعذّر تحميل البيانات، حاول مرة 
 
 export function HomePage() {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [recentSubscribers, setRecentSubscribers] = useState<Subscriber[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    dashboardService
-      .get()
-      .then((res) => {
+    Promise.all([
+      dashboardService.get(),
+      subscribersService.list({ per_page: 5, page: 1 }),
+    ])
+      .then(([dashRes, subsRes]) => {
         if (cancelled) return;
-        if (!res.data) throw new Error("Empty dashboard response");
-        setData(res.data);
+        if (!dashRes.data) throw new Error("Empty dashboard response");
+        setData(dashRes.data);
+        setRecentSubscribers(subsRes.data.subscribers ?? []);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -38,9 +44,7 @@ export function HomePage() {
         if (!cancelled) setLoading(false);
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   if (loading) {
@@ -124,7 +128,7 @@ export function HomePage() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <RecentRegistrations subscribers={data.recent_subscribers} />
+        <RecentRegistrations subscribers={recentSubscribers} />
         <SystemStatus health={data.health} />
       </div>
     </div>

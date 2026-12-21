@@ -196,7 +196,7 @@ function BrandingPanel() {
           كل محل بصريات،
           <br />
           <span className="bg-gradient-to-l from-cyan-300 via-indigo-200 to-pink-300 bg-clip-text text-transparent">
-            في بؤرة واحدة.
+            في مكان واحد.
           </span>
         </h2>
         <p className="mt-5 max-w-md text-base leading-8 text-indigo-100/80">
