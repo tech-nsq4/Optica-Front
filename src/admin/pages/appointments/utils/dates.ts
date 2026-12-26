@@ -1,8 +1,13 @@
-export function todayLocalISO(d: Date = new Date()): string {
-  const y  = d.getFullYear();
-  const mo = String(d.getMonth() + 1).padStart(2, "0");
-  const dy = String(d.getDate()).padStart(2, "0");
-  return `${y}-${mo}-${dy}`;
+import { businessDateKey, todayBusinessDateKey } from "@/shared/utils/date";
+
+// تاريخ اليوم اللي المستخدم شايفه = تاريخ الرياض (مش تاريخ المتصفح ولا UTC)
+export function todayLocalISO(): string {
+  return todayBusinessDateKey();
+}
+
+// مفتاح تاريخ الرياض لأي قيمة تاريخ/لحظة (للمقارنات بين الأيام)
+export function apptDateKey(value: string | Date): string {
+  return businessDateKey(value) ?? "";
 }
 
 export function parseLocalISO(s: string): Date {

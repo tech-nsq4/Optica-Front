@@ -1,9 +1,13 @@
-﻿import { lazy, Suspense } from "react";
-import { createBrowserRouter, RouterProvider, Outlet, Navigate } from "react-router-dom";
+﻿import { lazy, Suspense, useEffect } from "react";
+import { createBrowserRouter, RouterProvider, Outlet, Navigate, useNavigate } from "react-router-dom";
 import { AdminLayout } from "@/admin/layouts/AdminLayout";
-import { AdminProtectedRoute } from "@/admin/components/ProtectedRoute";
+import { AdminProtectedRoute, ProtectedRoute } from "@/admin/components/ProtectedRoute";
 import { NotFoundPage } from "@/admin/pages/not-found/NotFoundPage";
 import { ErrorPage } from "@/admin/pages/error/ErrorPage";
+import { registerBranchAccessErrorHandler, registerBranchSelectionHandler } from "@/shared/services/api";
+import { toast } from "sonner";
+import { useAppStore } from "@/shared/store/useAppStore";
+import type { BranchSession } from "@/admin/services/auth.service";
 
 // ─── Lazy Pages ───────────────────────────────────────────────────────────────
 
@@ -91,6 +95,12 @@ const PurchaseNewPage = lazy(() =>
 const PurchaseDetailPage = lazy(() =>
   import("@/admin/pages/purchases/PurchaseDetailPage").then((m) => ({ default: m.PurchaseDetailPage }))
 );
+const PurchaseReturnsPage = lazy(() =>
+  import("@/admin/pages/purchases/PurchaseReturnsPage").then((m) => ({ default: m.PurchaseReturnsPage }))
+);
+const PurchaseReturnDetailPage = lazy(() =>
+  import("@/admin/pages/purchases/PurchaseReturnDetailPage").then((m) => ({ default: m.PurchaseReturnDetailPage }))
+);
 const PurchaseEditPage = lazy(() =>
   import("@/admin/pages/purchases/PurchaseEditPage").then((m) => ({ default: m.PurchaseEditPage }))
 );
@@ -109,11 +119,38 @@ const ExpenseEditPage = lazy(() =>
 const TreasuryPage = lazy(() =>
   import("@/admin/pages/treasury/TreasuryPage").then((m) => ({ default: m.TreasuryPage }))
 );
+const CardSettlementsPage = lazy(() =>
+  import("@/admin/pages/treasury/CardSettlementsPage").then((m) => ({ default: m.CardSettlementsPage }))
+);
 const JournalPage = lazy(() =>
   import("@/admin/pages/journal/JournalPage").then((m) => ({ default: m.JournalPage }))
 );
+const JournalEntryDetailPage = lazy(() =>
+  import("@/admin/pages/journal/JournalEntryDetailPage").then((m) => ({ default: m.JournalEntryDetailPage }))
+);
+const FiscalYearClosingPage = lazy(() =>
+  import("@/admin/pages/journal/FiscalYearClosingPage").then((m) => ({ default: m.FiscalYearClosingPage }))
+);
+const FinancialStatementsPage = lazy(() =>
+  import("@/admin/pages/journal/FinancialStatementsPage").then((m) => ({ default: m.FinancialStatementsPage }))
+);
+const PayrollPage = lazy(() =>
+  import("@/admin/pages/journal/PayrollPage").then((m) => ({ default: m.PayrollPage }))
+);
+const BankReconciliationPage = lazy(() =>
+  import("@/admin/pages/journal/BankReconciliationPage").then((m) => ({ default: m.BankReconciliationPage }))
+);
+const FixedAssetsPage = lazy(() =>
+  import("@/admin/pages/journal/FixedAssetsPage").then((m) => ({ default: m.FixedAssetsPage }))
+);
+const VatReturnsPage = lazy(() =>
+  import("@/admin/pages/journal/VatReturnsPage").then((m) => ({ default: m.VatReturnsPage }))
+);
 const ProductImportPage = lazy(() =>
   import("@/admin/pages/import/ProductImportPage").then((m) => ({ default: m.ProductImportPage }))
+);
+const UnknownCostProductsPage = lazy(() =>
+  import("@/admin/pages/inventory/UnknownCostProductsPage").then((m) => ({ default: m.UnknownCostProductsPage }))
 );
 const InvoicesPage = lazy(() =>
   import("@/admin/pages/invoices/InvoicesPage").then((m) => ({ default: m.InvoicesPage }))
@@ -127,9 +164,52 @@ const InvoiceReturnPage = lazy(() =>
 const SuppliersPage = lazy(() =>
   import("@/admin/pages/suppliers/SuppliersPage").then((m) => ({ default: m.SuppliersPage }))
 );
+const SelectBranchPage = lazy(() =>
+  import("@/admin/pages/select-branch/SelectBranchPage").then((m) => ({ default: m.SelectBranchPage }))
+);
 const ReportsPage = lazy(() =>
   import("@/admin/pages/reports/ReportsPage").then((m) => ({ default: m.ReportsPage }))
 );
+const ProfilePage = lazy(() =>
+  import("@/admin/pages/profile/ProfilePage").then((m) => ({ default: m.ProfilePage }))
+);
+
+// ─── 409 Branch Selection Interceptor ────────────────────────────────────────
+
+/**
+ * يسجّل handler للـ 409 branch_selection_required مرة واحدة عند mount.
+ */
+function BranchSelectionInterceptor() {
+  const setBranchSession = useAppStore((s) => s.setBranchSession);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    registerBranchSelectionHandler((session) => {
+      if (session) setBranchSession(session as BranchSession);
+      navigate("/select-branch");
+    });
+    registerBranchAccessErrorHandler(() => {
+      toast.error("ليس لديك صلاحية على هذا الفرع");
+    });
+    const handleUnknownStockCost = (event: Event) => {
+      const sku = (event as CustomEvent<{ sku?: string }>).detail?.sku?.trim();
+      if (!sku) return;
+      const state = useAppStore.getState();
+      const allowedAcrossBranches = state.adminUser?.role?.is_owner === true ||
+        state.branchSession?.all_branches === true || state.branchSession?.is_system_admin === true;
+      if (!allowedAcrossBranches) {
+        toast.error("يتطلب تحديد تكلفة المخزون القديم حساب المالك أو مستخدمًا لديه كل الفروع.");
+        return;
+      }
+      toast.error(`الصنف ${sku} لديه مخزون قديم بدون تكلفة. افتح صفحة تحديد التكلفة لمعالجته.`);
+      navigate(`/inventory/unknown-cost?sku=${encodeURIComponent(sku)}`);
+    };
+    window.addEventListener("opticflow:unknown-stock-cost", handleUnknownStockCost);
+    return () => window.removeEventListener("opticflow:unknown-stock-cost", handleUnknownStockCost);
+  }, [navigate, setBranchSession]);
+
+  return null;
+}
 
 // ─── Loader ───────────────────────────────────────────────────────────────────
 
@@ -144,6 +224,7 @@ function AdminPageLoader() {
 function AdminSuspense() {
   return (
     <Suspense fallback={<AdminPageLoader />}>
+      <BranchSelectionInterceptor />
       <Outlet />
     </Suspense>
   );
@@ -156,10 +237,11 @@ const router = createBrowserRouter([
     element: <AdminSuspense />,
     errorElement: <ErrorPage />,
     children: [
-      { path: "/",        element: <Navigate to="/login" replace /> },
-      { path: "/login",   element: <AdminLoginPage /> },
-      { path: "/signup",  element: <SignupPage /> },
-      { path: "*",        element: <NotFoundPage /> },
+      { path: "/",           element: <Navigate to="/login" replace /> },
+      { path: "/login",      element: <AdminLoginPage /> },
+      { path: "/signup",     element: <SignupPage /> },
+      { path: "/select-branch", element: <SelectBranchPage /> },
+      { path: "*",           element: <NotFoundPage /> },
       {
         element: <AdminProtectedRoute />,
         children: [
@@ -168,9 +250,9 @@ const router = createBrowserRouter([
             children: [
               // التشغيل
               { path: "/dashboard",      element: <AdminDashboardPage /> },
-              { path: "/pos",            element: <POSPage /> },
-              { path: "/orders",         element: <OrdersPage /> },
-              { path: "/orders/:id",     element: <OrderDetailPage /> },
+              { path: "/pos",            element: <ProtectedRoute permission="sales.create"><POSPage /></ProtectedRoute> },
+              { path: "/orders",         element: <ProtectedRoute permission="orders.view"><OrdersPage /></ProtectedRoute> },
+              { path: "/orders/:id",     element: <ProtectedRoute permission="orders.view"><OrderDetailPage /></ProtectedRoute> },
               { path: "/appointments",   element: <AppointmentsPage /> },
 
               // العيادة
@@ -186,10 +268,13 @@ const router = createBrowserRouter([
 
               // المخزون
               { path: "/inventory",            element: <InventoryPage /> },
+              { path: "/inventory/unknown-cost", element: <UnknownCostProductsPage /> },
               { path: "/inventory/new",        element: <ProductNewPage /> },
               { path: "/inventory/:id/edit",   element: <ProductEditPage /> },
               { path: "/inventory/import",     element: <ProductImportPage /> },
               { path: "/purchases",            element: <PurchasesPage /> },
+              { path: "/purchase-returns",     element: <PurchaseReturnsPage /> },
+              { path: "/purchase-returns/:id", element: <PurchaseReturnDetailPage /> },
               { path: "/purchases/new",        element: <PurchaseNewPage /> },
               { path: "/purchases/:id/edit",   element: <PurchaseEditPage /> },
               { path: "/purchases/:id",        element: <PurchaseDetailPage /> },
@@ -199,7 +284,16 @@ const router = createBrowserRouter([
               { path: "/expenses/:id",         element: <ExpenseDetailPage /> },
               { path: "/expenses/:id/edit",    element: <ExpenseEditPage /> },
               { path: "/treasury",             element: <TreasuryPage /> },
+              { path: "/treasury/card-settlements", element: <CardSettlementsPage /> },
               { path: "/journal",              element: <JournalPage /> },
+              { path: "/journal/entries/:id",  element: <JournalEntryDetailPage /> },
+              { path: "/journal/fiscal-years", element: <FiscalYearClosingPage /> },
+              { path: "/journal/statements",   element: <FinancialStatementsPage /> },
+              { path: "/journal/payroll",      element: <PayrollPage /> },
+              { path: "/journal/bank-reconciliations", element: <BankReconciliationPage /> },
+              { path: "/journal/bank-reconciliations/:id", element: <BankReconciliationPage /> },
+              { path: "/journal/fixed-assets", element: <FixedAssetsPage /> },
+              { path: "/journal/vat-returns", element: <VatReturnsPage /> },
               { path: "/transfers",            element: <ComingSoonPage /> },
 
               // المالية
@@ -210,10 +304,13 @@ const router = createBrowserRouter([
               { path: "/zatca",                element: <ComingSoonPage /> },
               { path: "/reports",              element: <ReportsPage /> },
 
+              // الملف الشخصي
+              { path: "/profile",              element: <ProfilePage /> },
+
               // الإدارة
-              { path: "/employees",            element: <EmployeesPage /> },
-              { path: "/employees/add",        element: <AddEmployeePage /> },
-              { path: "/roles",                element: <RolesPage /> },
+              { path: "/employees",            element: <ProtectedRoute permission="team.manage"><EmployeesPage /></ProtectedRoute> },
+              { path: "/employees/add",        element: <ProtectedRoute permission="team.manage"><AddEmployeePage /></ProtectedRoute> },
+              { path: "/roles",                element: <ProtectedRoute permission="roles.manage"><RolesPage /></ProtectedRoute> },
               { path: "/settings",             element: <SettingsPage /> },
             ],
           },

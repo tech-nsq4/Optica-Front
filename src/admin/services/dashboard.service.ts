@@ -109,9 +109,9 @@ export interface SalesSeriesResponse {
 export const adminDashboardService = {
   get: (branchId?: number) => {
     const params = new URLSearchParams();
-    if (branchId) params.set('branch_id', String(branchId));
+    if (branchId) params.set("branch_id", String(branchId));
     const query = params.toString();
-    return api.get<DashboardResponse>(`subscriber/dashboard${query ? '?' + query : ''}`);
+    return api.get<DashboardResponse>(`subscriber/dashboard${query ? "?" + query : ""}`);
   },
 
   getSales: (days: number, branchId?: number) => {

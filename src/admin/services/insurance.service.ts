@@ -15,6 +15,7 @@ import type {
   RecordPaymentRequest,
   RecordPaymentResponse,
   WriteOffResponse,
+  InsuranceReceivablesResponse,
 } from "./insurance.types";
 
 // ─── Helper: تحويل هللة ↔ ريال ───────────────────────────────────────────────
@@ -52,6 +53,18 @@ export function formatAmount(halalas: number | null | undefined): string {
 // ─── API Service ────────────────────────────────────────────────────────────
 
 export const insuranceService = {
+  getReceivables: (filters?: { insurer_id?: number; branch_id?: number }) => {
+    const params = new URLSearchParams();
+    if (filters?.insurer_id != null)
+      params.set("insurer_id", String(filters.insurer_id));
+    if (filters?.branch_id != null)
+      params.set("branch_id", String(filters.branch_id));
+    const query = params.toString();
+    return api.get<InsuranceReceivablesResponse>(
+      `subscriber/insurance/receivables${query ? `?${query}` : ""}`,
+    );
+  },
+
   /**
    * التحقق من أهلية عميل (عام)
    * Permission: insurance.eligibility
@@ -67,7 +80,7 @@ export const insuranceService = {
   checkCustomerEligibility: (customerId: number) =>
     api.post<EligibilityResponse>(
       `subscriber/customers/${customerId}/eligibility`,
-      {}
+      {},
     ),
 
   /**
@@ -76,11 +89,11 @@ export const insuranceService = {
    */
   getClaims: (filters?: ClaimsFilters) => {
     const params = new URLSearchParams();
-    
+
     if (filters?.status) {
       params.append("status", filters.status);
     }
-    
+
     if (filters?.insurer) {
       params.append("insurer", String(filters.insurer));
     }
@@ -101,7 +114,7 @@ export const insuranceService = {
   submitClaim: (claimId: number) =>
     api.post<SubmitClaimResponse>(
       `subscriber/insurance/claims/${claimId}/submit`,
-      {}
+      {},
     ),
 
   /**
@@ -111,7 +124,7 @@ export const insuranceService = {
   submitDrafts: () =>
     api.post<SubmitDraftsResponse>(
       "subscriber/insurance/claims/submit-drafts",
-      {}
+      {},
     ),
 
   /**
@@ -123,7 +136,7 @@ export const insuranceService = {
   recordPayment: (claimId: number, payload: RecordPaymentRequest) =>
     api.post<RecordPaymentResponse>(
       `subscriber/insurance/claims/${claimId}/payment`,
-      payload
+      payload,
     ),
 
   /**
@@ -134,6 +147,6 @@ export const insuranceService = {
   writeOff: (claimId: number) =>
     api.post<WriteOffResponse>(
       `subscriber/insurance/claims/${claimId}/write-off`,
-      {}
+      {},
     ),
 };

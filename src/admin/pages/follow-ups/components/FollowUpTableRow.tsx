@@ -1,5 +1,6 @@
 import { ShoppingCart, X } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 import type { FollowUp } from "@/admin/services/followups.service";
 
 interface Props {
@@ -58,12 +59,14 @@ export function FollowUpTableRow({ followUp, onStartSale, onClose, isStartingLoa
             year: "numeric",
             month: "short",
             day: "numeric",
+            timeZone: timeZoneForApiValue(followUp.created_at),
           })}
         </p>
         <p className="text-[10px] text-slate-400 mt-0.5">
           {new Date(followUp.created_at).toLocaleTimeString("ar-SA", {
             hour: "2-digit",
             minute: "2-digit",
+            timeZone: "Asia/Riyadh",
           })}
         </p>
       </td>

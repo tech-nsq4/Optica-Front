@@ -17,13 +17,14 @@ interface Errs {
   phone?: string;
 }
 
-function validate(branchName: string, cityId: number | null, phone: string): Errs {
+function validate(branchName: string, _cityId: number | null, phone: string): Errs {
   const errs: Errs = {};
 
   if (!branchName.trim()) errs.branchName = "اسم الفرع مطلوب";
   else if (branchName.trim().length < 2) errs.branchName = "اسم الفرع قصير جداً";
 
-  if (!cityId) errs.city = "اختيار المدينة مطلوب";
+  // المدينة اختيارية مؤقتاً — الـ endpoint غير متاح حالياً
+  // if (!cityId) errs.city = "اختيار المدينة مطلوب";
 
   if (phone.trim() && !/^(05\d{8}|01[0-9]\d{8})$/.test(phone.replace(/\s/g, ""))) {
     errs.phone = "أدخل رقم هاتف صحيح";

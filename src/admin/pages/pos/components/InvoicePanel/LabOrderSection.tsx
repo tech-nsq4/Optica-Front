@@ -1,6 +1,8 @@
 import { cn } from "@/shared/lib/utils";
-import type { Lab } from "@/admin/services/pos.service";
-import { inputCls, labelCls, LENS_TYPES, COATINGS } from "./helpers/constants";
+import { todayBusinessDateKey } from "@/shared/utils/date";
+import type { Lab, DepositPct, FrameSource } from "@/admin/services/pos.service";
+import type { LensOption } from "@/admin/services/lensOptions.service";
+import { inputCls, labelCls } from "./helpers/constants";
 import { warnCls } from "./helpers/utils";
 
 interface Props {
@@ -11,12 +13,15 @@ interface Props {
   setLabId: (id: number | null) => void;
   dueDate: string;
   setDueDate: (date: string) => void;
-  depositPct: 25 | 50 | 75 | 100;
-  setDepositPct: (pct: 25 | 50 | 75 | 100) => void;
-  lensType: string;
-  setLensType: (type: string) => void;
-  coatings: string[];
-  toggleCoating: (coating: string) => void;
+  depositPct: DepositPct;
+  setDepositPct: (pct: DepositPct) => void;
+  /** القوائم الديناميكية من GET /lens-options?active_only=1 */
+  lensTypes: LensOption[];
+  lensTypeId: number | null;
+  setLensTypeId: (id: number | null) => void;
+  coatings: LensOption[];
+  coatingIds: number[];
+  toggleCoatingId: (id: number) => void;
   tint: string;
   setTint: (tint: string) => void;
   pdR: string;
@@ -27,8 +32,8 @@ interface Props {
   setSegR: (val: string) => void;
   segL: string;
   setSegL: (val: string) => void;
-  frameSource: "shop" | "customer";
-  setFrameSource: (src: "shop" | "customer") => void;
+  frameSource: FrameSource;
+  setFrameSource: (src: FrameSource) => void;
   labNote: string;
   setLabNote: (note: string) => void;
   needsLab: boolean;
@@ -44,10 +49,12 @@ export function LabOrderSection({
   setDueDate,
   depositPct,
   setDepositPct,
-  lensType,
-  setLensType,
+  lensTypes,
+  lensTypeId,
+  setLensTypeId,
   coatings,
-  toggleCoating,
+  coatingIds,
+  toggleCoatingId,
   tint,
   setTint,
   pdR,
@@ -80,7 +87,9 @@ export function LabOrderSection({
             className="mt-0.5 h-4 w-4 accent-indigo-600"
           />
           <span className="flex-1 text-right">
-            <span className="block text-xs font-bold text-slate-700">طلب تصنيع</span>
+            <span className="block text-xs font-bold text-slate-700">
+              طلب تصنيع {needsLab && !madeToOrder && <span className="text-amber-600">— مطلوب لوجود عدسة طبية</span>}
+            </span>
             <span className="block text-[11px] text-slate-400">
               نظارة تُجهَّز في الورشة؛ عربون الآن والباقي عند الاستلام
             </span>
@@ -117,6 +126,7 @@ export function LabOrderSection({
             <input
               type="date"
               value={dueDate}
+              min={todayBusinessDateKey()}
               onChange={e => setDueDate(e.target.value)}
               className={cn(inputCls, warnCls(needsLab && !dueDate))}
             />
@@ -143,39 +153,53 @@ export function LabOrderSection({
             </div>
           </div>
 
+          {/* نوع العدسة — قائمة ديناميكية لكل محل */}
           <div>
             <span className={labelCls}>نوع العدسة</span>
-            <select value={lensType} onChange={e => setLensType(e.target.value)} className={inputCls}>
-              {LENS_TYPES.map(t => (
-                <option key={t}>{t}</option>
+            <select
+              value={lensTypeId ?? ""}
+              onChange={e => setLensTypeId(e.target.value ? Number(e.target.value) : null)}
+              className={inputCls}
+            >
+              <option value="">اختر نوع العدسة...</option>
+              {lensTypes.map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
               ))}
             </select>
           </div>
 
+          {/* الطلاءات والإضافات — اختيار متعدد من القائمة الديناميكية */}
           <div>
             <span className={labelCls}>الطلاءات والإضافات</span>
-            <div className="flex flex-wrap justify-start gap-1.5">
-              {COATINGS.map(c => (
-                <button
-                  key={c}
-                  onClick={() => toggleCoating(c)}
-                  className={cn(
-                    "rounded-md border px-2 py-1 text-[11px] cursor-pointer",
-                    coatings.includes(c)
-                      ? "border-indigo-500 bg-indigo-50 text-indigo-700 font-semibold"
-                      : "border-slate-200 text-slate-500"
-                  )}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
+            {coatings.length === 0 ? (
+              <p className="text-[11px] text-slate-400">لا توجد طلاءات متاحة لهذا المحل.</p>
+            ) : (
+              <div className="flex flex-wrap justify-start gap-1.5">
+                {coatings.map(c => (
+                  <button
+                    key={c.id}
+                    onClick={() => toggleCoatingId(c.id)}
+                    className={cn(
+                      "rounded-md border px-2 py-1 text-[11px] cursor-pointer",
+                      coatingIds.includes(c.id)
+                        ? "border-indigo-500 bg-indigo-50 text-indigo-700 font-semibold"
+                        : "border-slate-200 text-slate-500"
+                    )}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
             <span className={labelCls}>اللون (اختياري)</span>
             <input
               value={tint}
+              maxLength={60}
               onChange={e => setTint(e.target.value)}
               placeholder="مثال: رمادي 50%"
               className={inputCls}
@@ -188,6 +212,9 @@ export function LabOrderSection({
               <input
                 type="number"
                 dir="ltr"
+                step="0.5"
+                min={10}
+                max={50}
                 value={pdR}
                 onChange={e => setPdR(e.target.value)}
                 className={inputCls}
@@ -198,6 +225,9 @@ export function LabOrderSection({
               <input
                 type="number"
                 dir="ltr"
+                step="0.5"
+                min={10}
+                max={50}
                 value={pdL}
                 onChange={e => setPdL(e.target.value)}
                 className={inputCls}
@@ -208,6 +238,9 @@ export function LabOrderSection({
               <input
                 type="number"
                 dir="ltr"
+                step="0.5"
+                min={5}
+                max={50}
                 value={segR}
                 onChange={e => setSegR(e.target.value)}
                 className={inputCls}
@@ -218,6 +251,9 @@ export function LabOrderSection({
               <input
                 type="number"
                 dir="ltr"
+                step="0.5"
+                min={5}
+                max={50}
                 value={segL}
                 onChange={e => setSegL(e.target.value)}
                 className={inputCls}
@@ -229,7 +265,7 @@ export function LabOrderSection({
             <span className={labelCls}>الإطار</span>
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
               {([
-                { k: "shop" as const, l: "من المحل" },
+                { k: "store" as const, l: "من المحل" },
                 { k: "customer" as const, l: "إطار العميل" },
               ]).map(o => (
                 <button
@@ -250,6 +286,7 @@ export function LabOrderSection({
             <span className={labelCls}>ملاحظات للورشة</span>
             <textarea
               rows={3}
+              maxLength={500}
               value={labNote}
               onChange={e => setLabNote(e.target.value)}
               className={inputCls}

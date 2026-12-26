@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { AdminSidebar } from "@/admin/components/sidebar/AdminSidebar";
 import { AdminNavbar } from "@/admin/components/navbar/AdminNavbar";
 import { cn } from "@/shared/lib/utils";
 import { useAppStore } from "@/shared/store/useAppStore";
+import { adminAuthService } from "@/admin/services/auth.service";
 
-// hex → r g b
 function hexToRgb(hex: string) {
   const h = hex.replace("#", "");
   if (h.length !== 6) return "99 102 241";
@@ -17,8 +17,16 @@ function hexToRgb(hex: string) {
 
 export function AdminLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const brandColor = useAppStore(s => s.brandColor);
+  const brandColor       = useAppStore(s => s.brandColor);
+  const setBranchSession = useAppStore(s => s.setBranchSession);
   const rgb = hexToRgb(brandColor);
+
+  // حدّث الـ branchSession عند كل فتح للتطبيق عشان يلتقط أي تغييرات من الـ backend
+  useEffect(() => {
+    adminAuthService.getBranchSession()
+      .then(res => setBranchSession(res.data.branch_session))
+      .catch(() => { /* تجاهل الخطأ — الـ session القديم هيفضل */ });
+  }, []);
 
   return (
     <div

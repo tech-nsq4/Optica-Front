@@ -5,7 +5,8 @@ import {
   type CreateExpensePayload,
   type UpdateExpensePayload,
 } from "@/admin/services/expenses.service";
-import { useBranchContext } from "./useBranchContext";
+import { useEffectiveBranchContext as useBranchContext } from "./useBranchContext";
+import { useAppStore } from "@/shared/store/useAppStore";
 
 const BASE_KEY = ["admin", "expenses"] as const;
 
@@ -22,13 +23,13 @@ export function useExpenseCategories() {
 // ─── Expense list ─────────────────────────────────────────────────────────────
 
 export function useExpenses(params: ExpensesListParams = {}) {
-  const branchId = useBranchContext();
+  const branchId   = useBranchContext();
+  const isLoggedIn = !!useAppStore((s) => s.adminToken);
 
   return useQuery({
     queryKey: [...BASE_KEY, "list", branchId, params],
-    queryFn: () =>
-      expensesService.list({ ...params, branch_id: branchId ?? undefined }),
-    enabled: !!branchId,
+    queryFn:  () => expensesService.list({ ...params, branch_id: branchId }),
+    enabled:  isLoggedIn,
     staleTime: 1000 * 30,
     placeholderData: (prev) => prev,
   });

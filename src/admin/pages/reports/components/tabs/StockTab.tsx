@@ -1,14 +1,11 @@
 import type { StockReportData } from "@/admin/services/reports.service";
+import { fmt, fmtN, SHADOW } from "./helpers";
 
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
-function formatAmount(halalas: number): string {
-  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
-function formatNumber(n: number): string {
-  return n.toLocaleString("ar-SA");
-}
+
+
+
 
 export function StockTab({ data }: { data: StockReportData }) {
   const { kpis, low_stock } = data;
@@ -20,20 +17,20 @@ export function StockTab({ data }: { data: StockReportData }) {
         <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-slate-500 mb-1">قيمة المخزون</p>
           <p className="text-2xl font-bold text-indigo-600">
-            {formatAmount(kpis.valuation_cost)} <span className="text-sm">ر.س</span>
+            {fmt(kpis.valuation_cost)} <span className="text-sm">ر.س</span>
           </p>
         </div>
         <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-slate-500 mb-1">أصناف نشطة</p>
-          <p className="text-2xl font-bold text-slate-900">{formatNumber(kpis.active_skus)}</p>
+          <p className="text-2xl font-bold text-slate-900">{fmtN(kpis.active_skus)}</p>
         </div>
         <div className="rounded-xl bg-white p-5 border border-amber-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-amber-700 mb-1">تحت حد الطلب</p>
-          <p className="text-2xl font-bold text-amber-600">{formatNumber(kpis.low_stock_count)}</p>
+          <p className="text-2xl font-bold text-amber-600">{fmtN(kpis.low_stock_count)}</p>
         </div>
         <div className="rounded-xl bg-white p-5 border border-rose-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-rose-700 mb-1">مخزون راكد</p>
-          <p className="text-2xl font-bold text-rose-600">{formatNumber(kpis.dead_stock_count)}</p>
+          <p className="text-2xl font-bold text-rose-600">{fmtN(kpis.dead_stock_count)}</p>
         </div>
       </div>
 
@@ -71,11 +68,11 @@ export function StockTab({ data }: { data: StockReportData }) {
                         </span>
                       ) : (
                         <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700">
-                          {formatNumber(item.qty)}
+                          {fmtN(item.qty)}
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-slate-700 text-right">{formatNumber(item.min_stock)}</td>
+                    <td className="px-6 py-4 text-sm text-slate-700 text-right">{fmtN(item.min_stock)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { User, Phone, Lock, Eye, EyeOff } from "lucide-react";
 import { Field, InputWrapper, ErrorMsg, SubmitButton } from "../primitives";
-import { inputBaseCls, inputToneCls, inputCls } from "../../constants";
+import { inputBaseCls, inputToneCls } from "../../constants";
 
 interface Props {
   isPending: boolean;

@@ -18,8 +18,10 @@ export function EntityTab() {
 
   // Load data when available
   useEffect(() => {
-    if (data?.data.subscriber) {
-      const s = data.data.subscriber;
+    if (data?.data) {
+      // السيرفر بيرجع organization (بعد تحديث الـ endpoint)
+      const s = data.data.organization ?? data.data.subscriber;
+      if (!s) return;
       setNameAr(s.name || "");
       setNameEn(s.name_en || "");
       setVatNum(s.vat_number || "");

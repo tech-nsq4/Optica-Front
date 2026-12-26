@@ -5,17 +5,25 @@ import { useAdminBranches } from "@/admin/hooks/useBranches";
 
 export function BranchSelector() {
   const { data, isLoading, error } = useAdminBranches();
-  const { selectedBranchId, setSelectedBranch } = useAppStore();
+  const { selectedBranchId, setSelectedBranch, branchSession } = useAppStore();
 
   const branches = data?.data.branches ?? [];
-  const selectedBranch = branches.find(b => b.id === selectedBranchId) ?? branches[0];
 
-  // Set first branch as default on initial load
+  // الموظف المقيّد: الفرع هو فرع اليوم اللي اختاره، مش أول فرع في القايمة
+  const isRestricted =
+    !!branchSession && !branchSession.all_branches && !branchSession.is_system_admin;
+  const workingBranch = isRestricted ? branchSession.working_branch : null;
+
+  const selectedBranch =
+    workingBranch ?? branches.find((b) => b.id === selectedBranchId) ?? branches[0];
+  const targetId = workingBranch?.id ?? selectedBranchId ?? branches[0]?.id;
+
+  // خلي selectedBranchId في الـ store مطابق للفرع المعروض
   useEffect(() => {
-    if (!selectedBranchId && branches.length > 0) {
-      setSelectedBranch(branches[0].id);
+    if (targetId && targetId !== selectedBranchId) {
+      setSelectedBranch(targetId);
     }
-  }, [branches, selectedBranchId, setSelectedBranch]);
+  }, [targetId, selectedBranchId, setSelectedBranch]);
 
   // Loading state
   if (isLoading) {
@@ -45,7 +53,7 @@ export function BranchSelector() {
     );
   }
 
-  if (branches.length === 0) {
+  if (!selectedBranch) {
     return (
       <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 text-red-600 text-xs">
         <MapPin className="h-4 w-4" />
@@ -58,7 +66,7 @@ export function BranchSelector() {
   return (
     <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-200">
       <MapPin className="h-4 w-4 text-indigo-600" />
-      <span className="text-sm font-medium text-indigo-700">{selectedBranch?.name ?? "الفرع"}</span>
+      <span className="text-sm font-medium text-indigo-700">{selectedBranch.name}</span>
     </div>
   );
 }

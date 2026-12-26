@@ -199,6 +199,12 @@ const JournalPage = lazy(() =>
   }))
 );
 
+const FinancialStatementsPage = lazy(() =>
+  import("@/admin/pages/journal/FinancialStatementsPage").then((m) => ({
+    default: m.FinancialStatementsPage,
+  }))
+);
+
 const ProductImportPage = lazy(() =>
   import("@/admin/pages/import/ProductImportPage").then((m) => ({
     default: m.ProductImportPage,
@@ -301,6 +307,7 @@ export const adminRouteTree = {
             { path: "/expenses/:id/edit",  element: <ExpenseEditPage /> },
             { path: "/treasury",           element: <TreasuryPage /> },
             { path: "/journal",            element: <JournalPage /> },
+            { path: "/journal/statements",  element: <FinancialStatementsPage /> },
             { path: "/transfers",          element: <ComingSoonPage /> },
 
             // المالية

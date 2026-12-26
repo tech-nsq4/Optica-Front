@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Save } from "lucide-react";
 import { useExpenseCategories } from "@/admin/hooks/useExpenses";
+import { todayBusinessDateKey } from "@/shared/utils/date";
 import type {
   CreateExpensePayload,
   ExpenseMethod,
@@ -31,10 +32,8 @@ export function ExpenseForm({
   const { data: categoriesData } = useExpenseCategories();
   const categories = categoriesData?.data.categories ?? [];
 
-  // Form state
-  const [expenseDate, setExpenseDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  // Form state — تاريخ الافتراضي لازم يكون تاريخ الرياض اللي المستخدم شايفه
+  const [expenseDate, setExpenseDate] = useState(todayBusinessDateKey());
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("0.00");

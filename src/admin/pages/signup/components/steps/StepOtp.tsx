@@ -16,7 +16,11 @@ export function StepOtp({ isPending, error, expiry, onSubmit, onBack }: Props) {
   const [touched, setTouched] = useState(false);
 
   const expiryLabel = expiry
-    ? new Date(expiry).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" })
+    ? new Date(expiry).toLocaleTimeString("ar-SA", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Asia/Riyadh",
+      })
     : "";
 
   const otpErr = touched && otp.length > 0 && otp.length < 6 ? "الرمز مكوّن من 6 أرقام" : undefined;

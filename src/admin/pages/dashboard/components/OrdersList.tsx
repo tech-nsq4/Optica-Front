@@ -3,11 +3,16 @@ import { PackageCheck, ChevronLeft } from "lucide-react";
 import { orderStatusConfig } from "./adminDashboardData";
 import { cn } from "@/shared/lib/utils";
 import { Card, CardHeader, EmptyState, LinkButton, CURRENCY, moneyFromHalalas, focusRing, scrollbar } from "./shared";
+import { usePermissions } from "@/admin/hooks/usePermissions";
 import type { DashboardData } from "@/admin/services/dashboard.service";
 
 export function OrdersList({ data }: { data: DashboardData }) {
-  const navigate = useNavigate();
+  const navigate    = useNavigate();
+  const permissions = usePermissions();
+  const canViewOrders = permissions.includes("*") || permissions.includes("orders.view");
   const orders = data.ready_orders;
+
+  if (!canViewOrders) return null;
 
   return (
     <Card>

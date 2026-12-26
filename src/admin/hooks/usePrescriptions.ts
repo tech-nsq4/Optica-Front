@@ -4,13 +4,19 @@ import {
   type ListParams,
   type PrescriptionPayload,
 } from "@/admin/services/prescriptions.service";
+import { useEffectiveBranchContext as useBranchContext } from "./useBranchContext";
+import { useAppStore } from "@/shared/store/useAppStore";
 
 const KEY = ["admin", "prescriptions"] as const;
 
 export function usePrescriptions(params?: ListParams) {
+  const branchId   = useBranchContext();
+  const isLoggedIn = !!useAppStore((s) => s.adminToken);
+
   return useQuery({
-    queryKey: [...KEY, params],
-    queryFn:  () => prescriptionsService.list(params),
+    queryKey: [...KEY, branchId, params],
+    queryFn:  () => prescriptionsService.list({ ...params, branch_id: branchId }),
+    enabled:  isLoggedIn,
     staleTime: 1000 * 30,
   });
 }

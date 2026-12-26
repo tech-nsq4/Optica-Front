@@ -2,7 +2,13 @@ import { Bell } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { useDismiss } from "@/shared/hooks/useDismiss";
 import { DROPDOWN_SHADOW, ICON_BUTTON } from "@/shared/lib/ui";
-import type { NotificationItem } from "./notifications.mock";
+
+export interface NotificationItem {
+  id: string | number;
+  title: string;
+  sub: string;
+  dot: string;
+}
 
 interface Props {
   items: NotificationItem[];

@@ -1,11 +1,14 @@
 ﻿import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Plus, Pencil, ChevronDown, Shield, Loader2 } from "lucide-react";
+import { Search, Plus, Pencil, ChevronDown, Shield, Loader2, KeyRound, LogOut } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/shared/lib/utils";
 import { SHADOW, AUDIT_LOG } from "./employeesData";
 import { EmployeeModal } from "./components/EmployeeModal";
-import { useTeam, useSuspendMember, useActivateMember } from "@/admin/hooks/useTeam";
+import { useTeam, useSuspendMember, useActivateMember, useLogoutAllMember } from "@/admin/hooks/useTeam";
+import { useAppStore } from "@/shared/store/useAppStore";
 import type { TeamMember } from "@/admin/services/team.service";
+import { ResetEmployeePasswordDialog } from "./components/ResetEmployeePasswordDialog";
 
 const ROLE_FILTERS = ["كل الأدوار", "مالك المحل", "مدير فرع", "أخصائي بصريات", "كاشير", "محاسب", "مخزن"];
 const STATUS_FILTERS = [
@@ -22,6 +25,7 @@ export function EmployeesPage() {
   const [filterStatus,   setFilterStatus]   = useState<"all" | "active" | "suspended">("all");
   const [showRoleDrop,   setShowRoleDrop]   = useState(false);
   const [editEmp,        setEditEmp]        = useState<TeamMember | null>(null);
+  const [passwordEmp,    setPasswordEmp]    = useState<TeamMember | null>(null);
 
   // ── API ──────────────────────────────────────────────────────────────────
   const { data, isLoading } = useTeam({ per_page: 100 });
@@ -30,8 +34,19 @@ export function EmployeesPage() {
 
   const suspendMut  = useSuspendMember();
   const activateMut = useActivateMember();
+  const logoutAllMut = useLogoutAllMember();
+
+  const logoutAll = (member: TeamMember) => {
+    if (!window.confirm(`تسجيل خروج ${member.name} من كل الأجهزة؟`)) return;
+    logoutAllMut.mutate(member.id, {
+      onSuccess: () => toast.success(`تم تسجيل خروج ${member.name} من كل الأجهزة`),
+      onError: (error) => toast.error(error.message || "تعذر تسجيل الخروج من الأجهزة"),
+    });
+  };
 
   // ── Filter ───────────────────────────────────────────────────────────────
+  const selectedBranchId = useAppStore(s => s.selectedBranchId);
+
   const filtered = useMemo(() => members.filter(m => {
     const matchSearch = !search || m.name.includes(search) || m.phone.includes(search);
     const matchRole   = filterRole === "كل الأدوار" || m.role.name === filterRole;
@@ -39,8 +54,13 @@ export function EmployeesPage() {
       filterStatus === "all" ||
       (filterStatus === "active"    &&  m.is_active) ||
       (filterStatus === "suspended" && !m.is_active);
-    return matchSearch && matchRole && matchStatus;
-  }), [members, search, filterRole, filterStatus]);
+    // فلتر الفرع: لو المالك اختار فرع، اعرض الموظفين اللي عندهم الفرع ده أو all_branches
+    const matchBranch = !selectedBranchId ||
+      m.all_branches ||
+      m.branches?.some(b => b.id === selectedBranchId) ||
+      m.default_branch?.id === selectedBranchId;
+    return matchSearch && matchRole && matchStatus && matchBranch;
+  }), [members, search, filterRole, filterStatus, selectedBranchId]);
 
   return (
     <div className="p-6 w-full" dir="rtl" onClick={() => setShowRoleDrop(false)}>
@@ -164,7 +184,8 @@ export function EmployeesPage() {
                           day: "2-digit",
                           hour: "2-digit",
                           minute: "2-digit",
-                          hour12: true
+                          hour12: true,
+                          timeZone: "Asia/Riyadh",
                         })
                       : "—"
                     }
@@ -183,13 +204,28 @@ export function EmployeesPage() {
                     {m.is_owner ? (
                       <span className="text-[10px] text-slate-300 font-medium">محمي</span>
                     ) : (
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                      <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
                         <button
                           onClick={() => setEditEmp(m)}
                           className="flex h-7 w-7 items-center justify-center rounded-full text-slate-300 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
+                        <button
+                          type="button"
+                          title="إعادة تعيين كلمة المرور"
+                          aria-label={`إعادة تعيين كلمة مرور ${m.name}`}
+                          onClick={() => setPasswordEmp(m)}
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 transition cursor-pointer"
+                        ><KeyRound className="h-3.5 w-3.5" /></button>
+                        <button
+                          type="button"
+                          title="خروج من كل الأجهزة"
+                          aria-label={`تسجيل خروج ${m.name} من كل الأجهزة`}
+                          disabled={logoutAllMut.isPending}
+                          onClick={() => logoutAll(m)}
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-slate-300 hover:bg-amber-50 hover:text-amber-600 transition cursor-pointer disabled:opacity-50"
+                        ><LogOut className="h-3.5 w-3.5" /></button>
                         <button
                           onClick={() => m.is_active ? suspendMut.mutate(m.id) : activateMut.mutate(m.id)}
                           className={cn(
@@ -238,6 +274,9 @@ export function EmployeesPage() {
 
       {editEmp && (
         <EmployeeModal employee={editEmp} onClose={() => setEditEmp(null)} />
+      )}
+      {passwordEmp && (
+        <ResetEmployeePasswordDialog employee={passwordEmp} onClose={() => setPasswordEmp(null)} />
       )}
     </div>
   );

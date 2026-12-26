@@ -153,6 +153,7 @@ export interface ListParams {
   status?: "draft" | "final";
   examiner_id?: number;
   customer_id?: number;
+  branch_id?: number;
   q?: string;
   page?: number;
   per_page?: number;
@@ -167,6 +168,7 @@ export const prescriptionsService = {
     if (params?.status)      qs.set("status",      params.status);
     if (params?.examiner_id) qs.set("examiner_id", String(params.examiner_id));
     if (params?.customer_id) qs.set("customer_id", String(params.customer_id));
+      if (params?.branch_id)   qs.set("branch_id",   String(params.branch_id));
     if (params?.q)           qs.set("q",           params.q);
     if (params?.page)        qs.set("page",        String(params.page));
     if (params?.per_page)    qs.set("per_page",    String(params.per_page));
@@ -191,3 +193,4 @@ export const prescriptionsService = {
   print: (id: number) =>
     api.getBlob(`subscriber/prescriptions/${id}/print`),
 };
+

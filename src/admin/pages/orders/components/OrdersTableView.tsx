@@ -78,7 +78,9 @@ export function OrdersTableView({ orders }: Props) {
           <tbody>
             {orders.map((order) => {
               const cfg = STATUS_CONFIG[getStatus(order)];
-              const lensLine = [order.lensModel, order.power].filter(Boolean).join(" · ");
+              const lensLine = [order.lensType ?? order.lensModel, order.power]
+                .filter(Boolean)
+                .join(" · ");
 
               return (
                 <tr

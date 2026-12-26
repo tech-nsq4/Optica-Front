@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useHasPermission } from "@/admin/hooks/usePermissions";
 import { useSuppliers } from "@/admin/hooks/useSuppliers";
 import { useProducts } from "@/admin/hooks/useInventory";
-import { useBranchContext } from "@/admin/hooks/useBranchContext";
+import { useEffectiveBranchContext as useBranchContext } from "@/admin/hooks/useBranchContext";
 import { useCreatePurchase } from "@/admin/hooks/usePurchases";
 import { ApiError } from "@/shared/services/api";
 import { PurchaseForm } from "./components/form/PurchaseForm";

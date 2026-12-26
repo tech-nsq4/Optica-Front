@@ -1,6 +1,7 @@
 ﻿import { useState } from "react";
 import { ChevronDown, Check, Eye, FilePlus2 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { BUSINESS_TIMEZONE, timeZoneForApiValue } from "@/shared/utils/date";
 import { useNavigate } from "react-router-dom";
 import type { Prescription } from "@/admin/services/prescriptions.service";
 import { labelCls } from "./helpers/constants";
@@ -11,27 +12,27 @@ interface Props {
   prescriptionId: number | null;
   setPrescriptionId: (id: number | null) => void;
   prescriptions: Prescription[];
-  needsPrescription: boolean;
 }
 
 const SH = "shadow-[0_1px_2px_rgba(15,23,42,.06),0_6px_18px_-6px_rgba(15,23,42,.16)]";
 const POP = "shadow-[0_4px_8px_rgba(15,23,42,.06),0_24px_48px_-12px_rgba(15,23,42,.28)]";
 
 const dateOf = (iso: string) =>
-  new Date(iso).toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
+  new Date(iso).toLocaleDateString("ar-EG", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: timeZoneForApiValue(iso),
+  });
 
-export function PrescriptionSection({ customerId, prescriptionId, setPrescriptionId, prescriptions, needsPrescription }: Props) {
+export function PrescriptionSection({ customerId, prescriptionId, setPrescriptionId, prescriptions }: Props) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
   const selected = prescriptions.find(rx => rx.id === prescriptionId) ?? null;
-  const warn = needsPrescription && !prescriptionId && !!customerId;
-
   return (
     <div className="relative">
-      <span className={labelCls}>
-        وصفة النظر المرتبطة {needsPrescription && <span className="text-red-500">*</span>}
-      </span>
+      <span className={labelCls}>وصفة النظر المرتبطة (اختياري)</span>
 
       <button
         type="button"
@@ -40,11 +41,11 @@ export function PrescriptionSection({ customerId, prescriptionId, setPrescriptio
         className={cn(
           "flex w-full cursor-pointer items-center gap-3 rounded-2xl p-2.5 text-right transition disabled:cursor-not-allowed disabled:opacity-55",
           SH,
-          warn ? "bg-amber-50 ring-2 ring-amber-200" : "bg-white",
+          "bg-white",
           open && "ring-2 ring-indigo-300"
         )}
       >
-        <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", warn ? "bg-amber-100 text-amber-600" : "bg-indigo-50 text-indigo-600")}>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
           <Eye className="h-[18px] w-[18px]" />
         </span>
         <span className="min-w-0 flex-1">
@@ -54,7 +55,7 @@ export function PrescriptionSection({ customerId, prescriptionId, setPrescriptio
               {selected && <span className="block text-xs text-slate-500">{dateOf(selected.examined_at)}</span>}
             </>
           ) : (
-            <span className={cn("block text-sm font-medium", warn ? "text-amber-700" : "text-slate-400")}>
+            <span className="block text-sm font-medium text-slate-400">
               {customerId ? "اختر فحص النظر..." : "اختر عميلاً أولاً"}
             </span>
           )}
@@ -96,7 +97,11 @@ export function PrescriptionSection({ customerId, prescriptionId, setPrescriptio
                 </span>
                 <span className="text-[11px] text-slate-500">
                   {dateOf(rx.examined_at)} ·{" "}
-                  {new Date(rx.examined_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}
+                  {new Date(rx.examined_at).toLocaleTimeString("ar-EG", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    timeZone: BUSINESS_TIMEZONE,
+                  })}
                 </span>
                 <span className="font-mono text-[11px] text-slate-600" dir="ltr">
                   {formatPrescriptionSummary(rx)}

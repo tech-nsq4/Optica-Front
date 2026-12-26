@@ -1,14 +1,11 @@
 import type { SalesReportData } from "@/admin/services/reports.service";
+import { fmt, fmtN, SHADOW } from "./helpers";
 
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
-function formatAmount(halalas: number): string {
-  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
-function formatNumber(n: number): string {
-  return n.toLocaleString("ar-SA");
-}
+
+
+
 
 export function SalesTab({ data }: { data: SalesReportData }) {
   const { kpis, summary, by_category, top_products } = data;
@@ -20,22 +17,22 @@ export function SalesTab({ data }: { data: SalesReportData }) {
         <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-slate-500 mb-1">صافي المبيعات</p>
           <p className="text-2xl font-bold text-indigo-600">
-            {formatAmount(kpis.net_sales)} <span className="text-sm">ر.س</span>
+            {fmt(kpis.net_sales)} <span className="text-sm">ر.س</span>
           </p>
         </div>
         <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-slate-500 mb-1">عدد الفواتير</p>
-          <p className="text-2xl font-bold text-slate-900">{formatNumber(kpis.invoice_count)}</p>
+          <p className="text-2xl font-bold text-slate-900">{fmtN(kpis.invoice_count)}</p>
         </div>
         <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-slate-500 mb-1">متوسط الفاتورة</p>
           <p className="text-2xl font-bold text-slate-900">
-            {formatAmount(kpis.avg_invoice)} <span className="text-sm">ر.س</span>
+            {fmt(kpis.avg_invoice)} <span className="text-sm">ر.س</span>
           </p>
         </div>
         <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-slate-500 mb-1">نظارات مُسلّمة</p>
-          <p className="text-2xl font-bold text-slate-900">{formatNumber(kpis.glasses_delivered)}</p>
+          <p className="text-2xl font-bold text-slate-900">{fmtN(kpis.glasses_delivered)}</p>
         </div>
       </div>
 
@@ -53,7 +50,7 @@ export function SalesTab({ data }: { data: SalesReportData }) {
                 <li key={cat.category_id}>
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <span className="text-sm font-medium text-slate-800">{cat.name}</span>
-                    <span className="text-sm font-semibold text-slate-900">{formatAmount(cat.taxable)} ر.س</span>
+                    <span className="text-sm font-semibold text-slate-900">{fmt(cat.taxable)} ر.س</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -87,10 +84,10 @@ export function SalesTab({ data }: { data: SalesReportData }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-900">{product.name}</p>
-                    <p className="text-xs text-slate-500">الكمية: {formatNumber(product.qty)}</p>
+                    <p className="text-xs text-slate-500">الكمية: {fmtN(product.qty)}</p>
                   </div>
                   <div className="text-left">
-                    <span className="block text-sm font-semibold text-slate-900">{formatAmount(product.sales)} ر.س</span>
+                    <span className="block text-sm font-semibold text-slate-900">{fmt(product.sales)} ر.س</span>
                     <p className="text-xs tabular-nums text-emerald-600">هامش {product.margin_pct}%</p>
                   </div>
                 </li>
@@ -108,19 +105,19 @@ export function SalesTab({ data }: { data: SalesReportData }) {
         <div className="grid grid-cols-2 gap-3 p-6 md:grid-cols-4">
           <div className="rounded-lg bg-slate-50 p-4">
             <p className="text-xs text-slate-500">الإجمالي</p>
-            <p className="mt-1 text-lg font-semibold text-slate-900">{formatAmount(summary.gross)} ر.س</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900">{fmt(summary.gross)} ر.س</p>
           </div>
           <div className="rounded-lg bg-slate-50 p-4">
             <p className="text-xs text-slate-500">الخصم</p>
-            <p className="mt-1 text-lg font-semibold text-slate-900">{formatAmount(summary.discount)} ر.س</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900">{fmt(summary.discount)} ر.س</p>
           </div>
           <div className="rounded-lg bg-slate-50 p-4">
             <p className="text-xs text-slate-500">الضريبة</p>
-            <p className="mt-1 text-lg font-semibold text-slate-900">{formatAmount(summary.vat)} ر.س</p>
+            <p className="mt-1 text-lg font-semibold text-slate-900">{fmt(summary.vat)} ر.س</p>
           </div>
           <div className="rounded-lg bg-indigo-50 p-4">
             <p className="text-xs text-indigo-700">الصافي</p>
-            <p className="mt-1 text-lg font-semibold text-indigo-700">{formatAmount(summary.net)} ر.س</p>
+            <p className="mt-1 text-lg font-semibold text-indigo-700">{fmt(summary.net)} ر.س</p>
           </div>
         </div>
       </div>

@@ -4,12 +4,15 @@ import {
   Loader2, Search, X, PackageSearch,
   Plus, ChevronRight, ChevronLeft, Pencil,
   Upload,
+  Coins,
 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { useInventory } from "@/admin/hooks/useInventory";
 import { useAdminBranches } from "@/admin/hooks/useBranches";
 import { useHasPermission } from "@/admin/hooks/usePermissions";
+import { useAppStore } from "@/shared/store/useAppStore";
 import type { InventoryProduct } from "@/admin/services/inventory.service";
+import { useUnknownCostProducts } from "@/admin/hooks/useProductCostAssignments";
 
 const SHADOW = "rgba(53, 55, 81, 0.06) 0px 6px 24px 0px";
 
@@ -47,6 +50,13 @@ export function InventoryPage() {
   const navigate = useNavigate();
   const { data: branchesData } = useAdminBranches();
   const canImport = useHasPermission("import.products");
+  const canManageInventory = useHasPermission("inventory.manage");
+  const canViewCost = useHasPermission("inventory.view_cost");
+  const adminUser = useAppStore((s) => s.adminUser);
+  const branchSession = useAppStore((s) => s.branchSession);
+  const canAssignUnknownCost = canManageInventory && canViewCost &&
+    (adminUser?.role?.is_owner === true || branchSession?.all_branches === true || branchSession?.is_system_admin === true);
+  const unknownCostQuery = useUnknownCostProducts(canAssignUnknownCost);
 
   const [searchInput, setSearchInput] = useState("");
   const [search,      setSearch]      = useState("");
@@ -69,7 +79,7 @@ export function InventoryPage() {
 
   const { data, isLoading, isFetching } = useInventory(params);
   const summary    = data?.data.summary;
-  const products   = data?.data.products ?? [];
+  const products   = useMemo(() => data?.data.products ?? [], [data?.data.products]);
   const meta       = data?.meta;
   const totalPages = meta?.last_page ?? 1;
 
@@ -82,6 +92,12 @@ export function InventoryPage() {
   const branches = cachedBranches.length > 0
     ? cachedBranches
     : (branchesData?.data.branches ?? []);
+
+  // لو المالك اختار فرع معين، اعرض عمود الفرع ده بس
+  const selectedBranchId = useAppStore(s => s.selectedBranchId);
+  const visibleBranches = selectedBranchId
+    ? branches.filter(b => b.id === selectedBranchId)
+    : branches;
 
   const filtered = useMemo(() =>
     categoryTab ? products.filter(p => p.category?.slug === categoryTab) : products,
@@ -102,6 +118,19 @@ export function InventoryPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
+            {canAssignUnknownCost && (
+              <button
+                type="button"
+                onClick={() => navigate("/inventory/unknown-cost")}
+                className="shrink-0 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800 hover:bg-amber-100 transition cursor-pointer"
+              >
+                <Coins className="h-4 w-4" />
+                أصناف بدون تكلفة
+                {!unknownCostQuery.isLoading && (unknownCostQuery.data?.data.products.length ?? 0) > 0 && (
+                  <span className="rounded-full bg-amber-200 px-2 py-0.5 text-xs">{unknownCostQuery.data?.data.products.length}</span>
+                )}
+              </button>
+            )}
             {canImport && (
               <button
                 onClick={() => navigate("/inventory/import")}
@@ -228,7 +257,7 @@ export function InventoryPage() {
                     <th className="px-5 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wide border-l border-slate-200">المواصفات</th>
                     <th className="px-5 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wide border-l border-slate-200">متوسط التكلفة</th>
                     <th className="px-5 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wide border-l border-slate-200">سعر البيع</th>
-                    {branches.map(b => (
+                    {visibleBranches.map(b => (
                       <th key={b.id} className="px-4 py-3.5 text-xs font-bold text-slate-600 uppercase tracking-wide text-center whitespace-nowrap border-l border-slate-200">
                         {b.name}
                       </th>
@@ -282,7 +311,7 @@ export function InventoryPage() {
                         </td>
 
                         {/* qty per branch */}
-                        {branches.map(b => {
+                        {visibleBranches.map(b => {
                           const bs  = p.stock_by_branch?.find(s => s.branch_id === b.id);
                           const qty = bs?.qty ?? null;
                           const low  = qty !== null && qty > 0 && qty < p.min_stock;

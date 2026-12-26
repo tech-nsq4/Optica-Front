@@ -18,6 +18,7 @@ export interface TeamMember {
   id: number;
   name: string;
   phone: string;
+  username: string | null;
   email: string | null;
   title: string | null;
   employee_no: string | null;
@@ -25,9 +26,12 @@ export interface TeamMember {
   role_id: number;
   role: TeamRole;
   all_branches: boolean;
+  is_system_admin: boolean;
   default_branch_id: number;
   default_branch: TeamBranch;
   branches: TeamBranch[];
+  commission_rate: number | null;
+  salary?: number | null;
   overrides: unknown[];
   must_change_password: boolean;
   is_active: boolean;
@@ -59,6 +63,7 @@ export interface TeamMemberResponse {
 export interface TeamListParams {
   q?: string;
   status?: "active" | "suspended";
+  branch_id?: number;
   page?: number;
   per_page?: number;
 }
@@ -69,31 +74,43 @@ export interface CreateMemberPayload {
   password: string;
   password_confirmation: string;
   role_id: number;
-  email?: string;
-  title?: string;
-  employee_no?: string;
-  national_id?: string;
-  branch_scope: "all" | "specific";
+  username?: string | null;
+  email?: string | null;
+  title?: string | null;
+  employee_no?: string | null;
+  national_id?: string | null;
+  all_branches?: boolean;
+  branch_scope?: "all" | "some" | "specific";
   branch_ids?: number[];
-  default_branch_id?: number;
+  default_branch_id?: number | null;
+  is_system_admin?: boolean;
+  commission_rate?: number | null;
+  salary?: number;
   must_change_password?: boolean;
   is_active?: boolean;
   login_hours?: string | null;
+  overrides?: { permission: string; effect: "allow" | "deny" }[];
 }
 
 export interface UpdateMemberPayload {
   name?: string;
   phone?: string;
-  email?: string;
-  title?: string;
-  employee_no?: string;
-  national_id?: string;
+  username?: string | null;
+  email?: string | null;
+  title?: string | null;
+  employee_no?: string | null;
+  national_id?: string | null;
   role_id?: number;
-  branch_scope?: "all" | "specific";
+  all_branches?: boolean;
+  branch_scope?: "all" | "some" | "specific";
   branch_ids?: number[];
-  default_branch_id?: number;
+  default_branch_id?: number | null;
+  is_system_admin?: boolean;
+  commission_rate?: number | null;
+  salary?: number;
   is_active?: boolean;
   login_hours?: string | null;
+  overrides?: { permission: string; effect: "allow" | "deny" }[];
 }
 
 export interface ResetPasswordPayload {
@@ -107,7 +124,8 @@ export const teamService = {
   list: (params?: TeamListParams) => {
     const qs = new URLSearchParams();
     if (params?.q)        qs.set("q",        params.q);
-    if (params?.status)   qs.set("status",   params.status);
+    if (params?.status)    qs.set("status",    params.status);
+      if (params?.branch_id) qs.set("branch_id", String(params.branch_id));
     if (params?.page)     qs.set("page",     String(params.page));
     if (params?.per_page) qs.set("per_page", String(params.per_page));
     return api.get<TeamListResponse>(`subscriber/team?${qs}`);
@@ -134,3 +152,4 @@ export const teamService = {
   logoutAll: (id: number) =>
     api.post<{ message: string }>(`subscriber/team/${id}/logout-all`, {}),
 };
+

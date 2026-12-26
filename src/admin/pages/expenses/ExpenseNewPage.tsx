@@ -2,7 +2,7 @@
 import { useNavigate, Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useHasPermission } from "@/admin/hooks/usePermissions";
-import { useBranchContext } from "@/admin/hooks/useBranchContext";
+import { useEffectiveBranchContext as useBranchContext } from "@/admin/hooks/useBranchContext";
 import { useCreateExpense } from "@/admin/hooks/useExpenses";
 import { ApiError } from "@/shared/services/api";
 import { ExpenseForm } from "./components/ExpenseForm";

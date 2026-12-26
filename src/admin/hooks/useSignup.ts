@@ -124,7 +124,17 @@ export function useSignup() {
         area_id:      form.areaId,
         phone:        form.phone || undefined,
       });
-      setAdminAuth(res.data.token, res.data.user);
+      // الـ signup response مش بيرجع session جاهزة، فبننشئ session مؤقتة
+      // بتطلب اختيار الفرع عند أول تسجيل دخول بعد الإنشاء
+      const defaultSession = {
+        all_branches:       false,
+        is_system_admin:    false,
+        requires_selection: true,
+        date:               new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()),
+        working_branch:     null,
+        branches:           [],
+      };
+      setAdminAuth(res.data.token, res.data.user, defaultSession);
       navigate("/dashboard");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "حدث خطأ في إنشاء الحساب");

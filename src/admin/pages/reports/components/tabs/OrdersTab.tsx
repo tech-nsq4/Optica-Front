@@ -1,6 +1,8 @@
 import type { OrdersReportData } from "@/admin/services/reports.service";
+import { fmt, fmtN, SHADOW } from "./helpers";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
+
 
 const STATUS_LABELS: Record<string, string> = {
   delivered: "مُسلّم",
@@ -10,17 +12,18 @@ const STATUS_LABELS: Record<string, string> = {
   pending: "قيد الانتظار",
 };
 
-function formatAmount(halalas: number): string {
-  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
-function formatNumber(n: number): string {
-  return n.toLocaleString("ar-SA");
-}
+
+
 
 function formatDate(isoDate: string): string {
   const date = new Date(isoDate);
-  return date.toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric" });
+  return date.toLocaleDateString("ar-SA", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: timeZoneForApiValue(isoDate),
+  });
 }
 
 export function OrdersTab({ data }: { data: OrdersReportData }) {
@@ -31,7 +34,7 @@ export function OrdersTab({ data }: { data: OrdersReportData }) {
         {Object.entries(data.by_stage).map(([stage, count]) => (
           <div key={stage} className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
             <p className="text-xs text-slate-500 mb-1">{STATUS_LABELS[stage] || stage}</p>
-            <p className="text-2xl font-bold text-slate-900">{formatNumber(count || 0)}</p>
+            <p className="text-2xl font-bold text-slate-900">{fmtN(count || 0)}</p>
           </div>
         ))}
       </div>
@@ -87,13 +90,13 @@ export function OrdersTab({ data }: { data: OrdersReportData }) {
                     <td className="px-6 py-4 text-sm text-slate-700">{order.branch}</td>
                     <td className="px-6 py-4 text-sm text-slate-700">{formatDate(order.due_date)}</td>
                     <td className="px-6 py-4 text-sm text-slate-900 text-right font-semibold">
-                      {formatAmount(order.total)} ر.س
+                      {fmt(order.total)} ر.س
                     </td>
                     <td className="px-6 py-4 text-sm text-right">
                       {order.balance === 0 ? (
                         <span className="text-emerald-600 font-semibold">مدفوع</span>
                       ) : (
-                        <span className="text-rose-600 font-semibold">{formatAmount(order.balance)} ر.س</span>
+                        <span className="text-rose-600 font-semibold">{fmt(order.balance)} ر.س</span>
                       )}
                     </td>
                   </tr>
@@ -106,3 +109,4 @@ export function OrdersTab({ data }: { data: OrdersReportData }) {
     </div>
   );
 }
+

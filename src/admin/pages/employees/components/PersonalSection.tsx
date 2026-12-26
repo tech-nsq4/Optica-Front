@@ -7,6 +7,8 @@ interface Props {
   setName: (v: string) => void;
   phone: string;
   setPhone: (v: string) => void;
+  username: string;
+  setUsername: (v: string) => void;
   title: string;
   setTitle: (v: string) => void;
   empNum: string;
@@ -22,6 +24,8 @@ export function PersonalSection({
   setName,
   phone,
   setPhone,
+  username,
+  setUsername,
   title,
   setTitle,
   empNum,
@@ -34,7 +38,7 @@ export function PersonalSection({
   return (
     <EmpSectionCard
       title="البيانات الشخصية"
-      hint="الجوال هو اسم الدخول ولا يتكرر داخل المحل."
+      hint="الجوال هو اسم الدخول الافتراضي. يمكن إضافة اسم مستخدم للدخول به أيضاً."
     >
       <div className="grid grid-cols-2 gap-4">
         <EmpField label="الاسم الكامل" required>
@@ -46,6 +50,15 @@ export function PersonalSection({
             onChange={setPhone}
             placeholder="05xxxxxxxx"
             dir="ltr"
+          />
+        </EmpField>
+        <EmpField label="اسم المستخدم" hint="للدخول بديلاً عن الجوال — اختياري">
+          <EmpInput
+            value={username}
+            onChange={setUsername}
+            placeholder="مثال: ahmed.ali"
+            dir="ltr"
+            autoCapitalize="none"
           />
         </EmpField>
         <EmpField label="المسمى الوظيفي">

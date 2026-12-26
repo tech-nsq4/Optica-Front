@@ -1,4 +1,8 @@
+import { useState } from "react";
+import { Pencil } from "lucide-react";
+import { useHasPermission } from "@/admin/hooks/usePermissions";
 import type { LedgerAccount } from "@/admin/services/journal.service";
+import { EditAccountDialog } from "./EditAccountDialog";
 
 function formatAmount(halalas: number | undefined | null): string {
   if (halalas === undefined || halalas === null || isNaN(halalas)) {
@@ -52,7 +56,9 @@ function Amount({ value, strong }: { value: number | undefined | null; strong?: 
   );
 }
 
-export function AccountsTable({ accounts }: { accounts: LedgerAccount[] }) {
+export function AccountsTable({ accounts, autoStarted = false }: { accounts: LedgerAccount[]; autoStarted?: boolean }) {
+  const canManage = useHasPermission("journal.manage");
+  const [editingAccount, setEditingAccount] = useState<LedgerAccount | null>(null);
   if (accounts.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-20">
@@ -70,6 +76,7 @@ export function AccountsTable({ accounts }: { accounts: LedgerAccount[] }) {
 
   return (
     <div className="space-y-8">
+      {autoStarted && <style>{`.account-table-auto th:nth-child(4), .account-table-auto td:nth-child(4) { display: none; }`}</style>}
       {Object.entries(grouped).map(([type, typeAccounts]) => {
         const style = TYPE_STYLES[type] ?? DEFAULT_STYLE;
 
@@ -88,7 +95,7 @@ export function AccountsTable({ accounts }: { accounts: LedgerAccount[] }) {
 
             <div className="overflow-hidden rounded-lg border border-slate-300 bg-white">
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse">
+                <table className={`w-full border-collapse ${autoStarted ? "account-table-auto" : ""}`}>
                   <thead className="sticky top-0 z-10">
                     <tr>
                       <th className={`${TH} w-28`}>الرمز</th>
@@ -97,6 +104,7 @@ export function AccountsTable({ accounts }: { accounts: LedgerAccount[] }) {
                       <th className={`${TH} `}>الرصيد التشغيلي</th>
                       <th className={`${TH} text-left`}>رصيد القيود</th>
                       <th className={`${TH} `}>الرصيد الكلي</th>
+                      {canManage && <th className={`${TH} w-20 text-center`}>إجراء</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -145,6 +153,9 @@ export function AccountsTable({ accounts }: { accounts: LedgerAccount[] }) {
                         <td className={`${TD_NUM} bg-slate-100/70`}>
                           <Amount value={account.balance} strong />
                         </td>
+                        {canManage && <td className={`${TD} text-center`}>
+                          <button type="button" onClick={() => setEditingAccount(account)} aria-label={`تعديل الحساب ${account.name}`} className="rounded-lg p-2 text-indigo-700 hover:bg-indigo-50"><Pencil className="h-4 w-4" /></button>
+                        </td>}
                       </tr>
                     ))}
                   </tbody>
@@ -154,6 +165,7 @@ export function AccountsTable({ accounts }: { accounts: LedgerAccount[] }) {
           </section>
         );
       })}
+      {editingAccount && <EditAccountDialog account={editingAccount} accounts={accounts} onClose={() => setEditingAccount(null)} />}
     </div>
   );
 }

@@ -75,11 +75,7 @@ export const importService = {
   uploadImport: (file: File) => {
     const formData = new FormData();
     formData.append("file", file);
-    return api.post<UploadImportResponse>("subscriber/products/import", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
+    return api.post<UploadImportResponse>("subscriber/products/import", formData);
   },
 
   /**

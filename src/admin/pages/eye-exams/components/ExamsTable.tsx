@@ -1,5 +1,6 @@
 ﻿import { useNavigate } from "react-router-dom";
 import { cn } from "@/shared/lib/utils";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 import { SHADOW } from "../eyeExamsData";
 import type { Prescription } from "@/admin/services/prescriptions.service";
 
@@ -149,12 +150,14 @@ export function ExamsTable({ exams, total, page, pageCount, onPage }: Props) {
                       year: "numeric",
                       month: "short",
                       day: "numeric",
+                      timeZone: timeZoneForApiValue(ex.examined_at),
                     })}
                   </p>
                   <p className="text-[11px] text-slate-400">
                     {new Date(ex.created_at).toLocaleTimeString("ar-SA", {
                       hour: "2-digit",
                       minute: "2-digit",
+                      timeZone: "Asia/Riyadh",
                     })}
                   </p>
                 </td>

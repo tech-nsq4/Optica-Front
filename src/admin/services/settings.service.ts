@@ -11,14 +11,17 @@ export interface SubscriberEntity {
   cr_number: string | null;
   activity: string | null;
   moh_license: string | null;
-  created_at: string;
-  updated_at: string;
+  has_linked_zatca?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface EntityResponse {
   message: string;
   data: {
-    subscriber: SubscriberEntity;
+    // السيرفر بيرجع organization — نقبل الاتنين للتوافق
+    organization?: SubscriberEntity;
+    subscriber?: SubscriberEntity;
   };
 }
 
@@ -34,14 +37,9 @@ export interface UpdateEntityPayload {
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 export const settingsService = {
-  /**
-   * Get subscriber profile info
-   * This uses the Super Admin endpoint to fetch complete subscriber data
-   * since the subscriber API doesn't have a dedicated settings endpoint yet.
-   */
-  getEntity: (subscriberId: number) =>
-    api.get<EntityResponse>(`admin/subscribers/${subscriberId}`),
+  getEntity: (_subscriberId?: number) =>
+    api.get<EntityResponse>("subscriber/settings/organization"),
 
-  updateEntity: (subscriberId: number, payload: UpdateEntityPayload) =>
-    api.put<EntityResponse>(`admin/subscribers/${subscriberId}`, payload),
+  updateEntity: (_subscriberId: number | undefined, payload: UpdateEntityPayload) =>
+    api.put<EntityResponse>("subscriber/settings/organization", payload),
 };

@@ -463,16 +463,60 @@ export interface ProfitsReportResponse {
   data: ProfitsReportData;
 }
 
+// ─── Commissions Report ───────────────────────────────────────────────────────
+
+export interface CommissionRow {
+  salesperson_id: number;
+  name: string;
+  branch: string | null;
+  current_rate: number;
+  invoice_count: number;
+  return_count: number;
+  sales_net: number;
+  returns_net: number;
+  net_sales: number;
+  sales_commission: number;
+  returns_commission: number;
+  commission: number;
+}
+
+export interface CommissionsReportData {
+  tab: "commissions";
+  period: ReportPeriod;
+  commissions: CommissionRow[];
+  totals: {
+    invoice_count: number;
+    net_sales: number;
+    sales_commission: number;
+    returns_commission: number;
+    commission: number;
+  };
+  uncommissioned_sales: { invoice_count: number; sales_net: number };
+}
+
+export interface CommissionsReportResponse {
+  message: string;
+  data: CommissionsReportData;
+}
+
 // ─── Query Params ─────────────────────────────────────────────────────────────
 
 export interface ReportParams {
-  preset?: string; // month, week, year, custom
-  from?: string; // YYYY-MM-DD
-  to?: string; // YYYY-MM-DD
-  branch_ids?: number[];
+  preset?: string;
+  from?: string;
+  to?: string;
+  branch_id?: number;
 }
 
-export type ExportFormat = "profits" | "accountant";
+export interface ExportReportPayload {
+  type: ExportType;
+  preset?: string;
+  from?: string;
+  to?: string;
+  branch_id?: number;
+}
+
+export type ExportType = "accountant" | "profits" | "costs";
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
@@ -595,11 +639,21 @@ export const reportsService = {
     ),
 
   /**
-   * GET /subscriber/reports/export
-   * Export report as CSV (profits or accountant format)
+   * GET /subscriber/reports/commissions
+   * Get commissions report (requires reports.profit permission)
    */
-  exportReport: (params?: ReportParams & { format?: ExportFormat }) =>
-    api.get<string>(
-      `subscriber/reports/export${buildQuery(params as unknown as Record<string, unknown>)}`
+  getCommissionsReport: (params?: ReportParams) =>
+    api.get<CommissionsReportResponse>(
+      `subscriber/reports/commissions${buildQuery(params as unknown as Record<string, unknown>)}`
     ),
+
+  /**
+   * POST /subscriber/reports/export
+   * Export report as CSV (accountant, profits, or costs format).
+   * Params sent in request body: type, preset, from, to, branch_id.
+   * Returns a Blob with content-type text/csv.
+   */
+  exportReport: (payload: ExportReportPayload) =>
+    api.postBlob("subscriber/reports/export", payload),
 };
+

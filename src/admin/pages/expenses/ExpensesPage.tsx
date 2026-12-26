@@ -1,4 +1,5 @@
 ﻿import { useNavigate } from "react-router-dom";
+import { AlertCircle, Receipt, Wallet } from "lucide-react";
 import { useHasPermission } from "@/admin/hooks/usePermissions";
 import { useExpenses } from "@/admin/hooks/useExpenses";
 import { useExpensesPage } from "./hooks/useExpensesPage";
@@ -37,8 +38,28 @@ export function ExpensesPage() {
   }
 
   return (
-    <div className="p-5 w-full min-h-full" dir="rtl">
-      {/* Header */}
+    <div
+      className="expenses-page min-h-full w-full space-y-4 bg-slate-50/70 p-4 sm:p-6"
+      dir="rtl"
+    >
+      <header className="relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl bg-gradient-to-l from-indigo-700 via-indigo-800 to-slate-900 px-6 py-6 text-white sm:px-8">
+        <div className="relative flex items-center gap-4">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15">
+            <Wallet className="h-7 w-7" aria-hidden />
+          </span>
+          <div>
+            <h1 className="text-2xl font-bold">المصاريف</h1>
+            <p className="mt-1 text-sm text-indigo-100/90">متابعة مصاريف المحل وتصنيفها</p>
+          </div>
+        </div>
+        {meta && (
+          <div className="relative flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold ring-1 ring-white/15">
+            <Receipt className="h-4 w-4" aria-hidden />
+            عدد المصاريف: {meta.total}
+          </div>
+        )}
+      </header>
+
       <ExpensesHeader
         categoryFilter={page.categoryFilter}
         fromDate={page.fromDate}
@@ -51,17 +72,18 @@ export function ExpensesPage() {
         onAddClick={() => navigate("/expenses/new")}
       />
 
-      {/* Error banner */}
       {isError && (
-        <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+        >
+          <AlertCircle className="h-5 w-5 shrink-0" aria-hidden />
           تعذّر تحميل المصاريف. تحقق من الاتصال وأعد المحاولة.
         </div>
       )}
 
-      {/* Summary */}
       {summary && <ExpensesSummary summary={summary} isLoading={isLoading} />}
 
-      {/* Table */}
       <ExpensesTable
         expenses={expenses}
         isLoading={isLoading}
@@ -69,21 +91,15 @@ export function ExpensesPage() {
         onRowClick={(id: number) => navigate(`/expenses/${id}`)}
       />
 
-      {/* Pagination */}
       {meta && (
-        <ExpensesPagination
-          page={page.page}
-          meta={meta}
-          onPageChange={page.setPage}
-        />
+        <ExpensesPagination page={page.page} meta={meta} onPageChange={page.setPage} />
       )}
 
-      {/* Footer summary */}
-      <p className="mt-4 text-center text-[11px] text-slate-300">
-        {meta
-          ? `${meta.total} مصروف · الصفحة ${meta.current_page} من ${meta.last_page}`
-          : ""}
-      </p>
+      {meta && (
+        <p className="text-center text-xs text-slate-400">
+          الصفحة {meta.current_page} من {meta.last_page}
+        </p>
+      )}
     </div>
   );
 }

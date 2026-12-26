@@ -4,3 +4,4 @@ export { PurchaseInfoCard } from "./PurchaseInfoCard";
 export { PurchaseLinesTable } from "./PurchaseLinesTable";
 export { PurchasePaymentsCard } from "./PurchasePaymentsCard";
 export { PaymentModal } from "./PaymentModal";
+export { PurchaseReturnsCard } from "./PurchaseReturnsCard";

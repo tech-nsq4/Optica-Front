@@ -1,4 +1,5 @@
 import { cn } from "@/shared/lib/utils";
+import { useHasPermission } from "@/admin/hooks/usePermissions";
 import type { Invoice } from "@/admin/services/invoices.service";
 import { formatDateTime } from "../../helpers";
 
@@ -30,6 +31,7 @@ const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
 export function InvoiceInfoCard({ invoice }: { invoice: Invoice }) {
   const isReturn = invoice.type === "return";
+  const canViewCommission = useHasPermission("reports.profit");
 
   return (
     <div className="rounded-2xl bg-white p-5" style={{ boxShadow: SHADOW }}>
@@ -69,6 +71,13 @@ export function InvoiceInfoCard({ invoice }: { invoice: Invoice }) {
         <InfoRow label="تاريخ الإصدار" value={formatDateTime(invoice.issued_at)} />
         <InfoRow label="الفرع" value={invoice.branch.name} />
         <InfoRow label="الكاشير" value={invoice.cashier?.name ?? "—"} />
+        <InfoRow label="البائع" value={invoice.salesperson?.name ?? "—"} />
+        {canViewCommission && invoice.commission_amount != null && (
+          <InfoRow
+            label="العمولة"
+            value={<span dir="ltr">{(invoice.commission_amount / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س</span>}
+          />
+        )}
         {invoice.customer && (
           <InfoRow label="العميل" value={invoice.customer.name} />
         )}

@@ -6,6 +6,7 @@ interface Props {
   group: (typeof PERMISSION_GROUPS)[0];
   checked: string[];
   isSystem: boolean;
+  disabled?: boolean;
   onToggle: (key: string) => void;
   onToggleAll: (keys: string[], value: boolean) => void;
 }
@@ -14,10 +15,12 @@ export function PermGroup({
   group,
   checked,
   isSystem,
+  disabled = false,
   onToggle,
   onToggleAll,
 }: Props) {
   const keys = group.permissions.map((p) => p.key);
+  const isDisabled = isSystem || disabled;
   const allOn = keys.every((k) => checked.includes(k));
   const count = keys.filter((k) => checked.includes(k)).length;
 
@@ -31,7 +34,7 @@ export function PermGroup({
           </span>
           <RoleCheckbox
             checked={allOn}
-            disabled={isSystem}
+            disabled={isDisabled}
             onChange={() => onToggleAll(keys, !allOn)}
           />
           <span className="text-xs font-semibold text-slate-400">الكل</span>
@@ -46,10 +49,10 @@ export function PermGroup({
           return (
             <div
               key={perm.key}
-              onClick={() => !isSystem && onToggle(perm.key)}
+              onClick={() => !isDisabled && onToggle(perm.key)}
               className={cn(
                 "flex items-start gap-3 py-2.5 cursor-pointer",
-                isSystem && "cursor-not-allowed",
+                isDisabled && "cursor-not-allowed",
               )}
             >
               {/* النص أولاً — يظهر على اليمين في RTL */}
@@ -71,7 +74,7 @@ export function PermGroup({
               </div>
               {/* Checkbox — يظهر على الشمال */}
               <div className="mt-0.5 shrink-0">
-                <RoleCheckbox checked={on} disabled={isSystem} />
+                <RoleCheckbox checked={on} disabled={isDisabled} />
               </div>
             </div>
           );

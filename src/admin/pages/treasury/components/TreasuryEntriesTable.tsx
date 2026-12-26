@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trash2, ArrowDownRight, ArrowUpRight, ArrowLeftRight } from "lucide-react";
 import { useDeleteTreasuryEntry } from "@/admin/hooks/useTreasury";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 import type { TreasuryEntry } from "@/admin/services/treasury.service";
 
 const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
@@ -20,6 +21,7 @@ function formatDate(dateStr: string): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: timeZoneForApiValue(dateStr),
   }).format(new Date(dateStr));
 }
 
@@ -39,14 +41,19 @@ const KIND_LABELS: Record<string, { label: string; icon: any; color: string }> =
 export function TreasuryEntriesTable({
   entries,
   canManage,
+  lockedUntil,
 }: {
   entries: TreasuryEntry[];
   canManage: boolean;
+  lockedUntil: string;
 }) {
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const deleteMut = useDeleteTreasuryEntry();
 
   const handleDelete = (id: number) => {
+    const entry = entries.find((item) => item.id === id);
+    if (entry && lockedUntil && entry.entry_date <= lockedUntil &&
+      !window.confirm(`تاريخ القيد ${entry.entry_date} داخل الفترة المقفولة حتى ${lockedUntil}. السيرفر قد يرفض الحذف. هل تريد المتابعة؟`)) return;
     deleteMut.mutate(id, {
       onSuccess: () => setConfirmDelete(null),
     });

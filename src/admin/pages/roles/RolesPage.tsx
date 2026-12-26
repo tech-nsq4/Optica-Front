@@ -5,9 +5,11 @@ import { SHADOW, PERMISSION_GROUPS, ALL_PERMISSIONS } from "./rolesData";
 import { PermGroup }    from "./components/PermGroup";
 import { NewRoleModal } from "./components/NewRoleModal";
 import { useRoles, useCreateRole, useUpdateRole, useDeleteRole } from "@/admin/hooks/useRoles";
+import { useHasPermission } from "@/admin/hooks/usePermissions";
 import type { ApiRole } from "@/admin/services/roles.service";
 
 export function RolesPage() {
+  const canManageRoles = useHasPermission("roles.manage");
   const { data, isLoading } = useRoles();
   const roles = data?.data.roles ?? [];
 
@@ -97,12 +99,14 @@ export function RolesPage() {
               الدور مجموعة صلاحيات تُعطى للموظف. تعديل الدور يسري فوراً على كل موظفيه.
             </p>
           </div>
-          <button
-            onClick={() => setShowNew(true)}
-            className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700 shadow-md hover:shadow-lg transition-all cursor-pointer active:scale-95"
-          >
-            <Plus className="h-4 w-4" />دور جديد
-          </button>
+          {canManageRoles && (
+            <button
+              onClick={() => setShowNew(true)}
+              className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700 shadow-md hover:shadow-lg transition-all cursor-pointer active:scale-95"
+            >
+              <Plus className="h-4 w-4" />دور جديد
+            </button>
+          )}
         </div>
       </div>
 
@@ -157,7 +161,7 @@ export function RolesPage() {
                   <span className="rounded-full bg-indigo-100 border border-indigo-200 px-4 py-1.5 text-xs font-bold text-indigo-700">
                     {activeCount} من {totalPerms} صلاحية
                   </span>
-                  {!active.is_system && (
+                  {canManageRoles && !active.is_system && (
                     <button
                       onClick={() => handleDelete(active.id)}
                       disabled={deletingId === active.id}
@@ -182,7 +186,7 @@ export function RolesPage() {
                       type="text"
                       value={localName}
                       onChange={e => setLocalName(e.target.value)}
-                      disabled={active.is_system}
+                      disabled={active.is_system || !canManageRoles}
                       className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-400 focus:bg-white transition text-right disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
@@ -203,6 +207,7 @@ export function RolesPage() {
                     group={group}
                     checked={localPerms}
                     isSystem={active.is_system}
+                    disabled={!canManageRoles}
                     onToggle={togglePerm}
                     onToggleAll={toggleAll}
                   />
@@ -210,7 +215,7 @@ export function RolesPage() {
               </div>
 
               {/* Save footer */}
-              {!active.is_system && (
+              {canManageRoles && !active.is_system && (
                 <div className="flex items-center justify-start gap-3 px-6 py-4 border-t border-slate-100">
                   <button
                     onClick={handleSave}
@@ -241,7 +246,7 @@ export function RolesPage() {
         </div>
       )}
 
-      {showNew && (
+      {showNew && canManageRoles && (
         <NewRoleModal
           onClose={() => setShowNew(false)}
           onCreate={handleCreate}

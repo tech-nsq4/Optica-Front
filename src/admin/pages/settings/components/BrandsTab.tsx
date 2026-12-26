@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Pencil, X, Check, Loader2, Tag } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 import { SHADOW } from "../settingsData";
 import { Field } from "./shared/Field";
 import { Toggle } from "./shared/Toggle";
@@ -196,7 +197,9 @@ export function BrandsTab() {
 
                   {/* Date */}
                   <td className="px-5 py-3 text-xs text-slate-400">
-                    {new Date(b.created_at).toLocaleDateString("ar-SA")}
+                    {new Date(b.created_at).toLocaleDateString("ar-SA", {
+                      timeZone: timeZoneForApiValue(b.created_at),
+                    })}
                   </td>
 
                   {/* Actions */}

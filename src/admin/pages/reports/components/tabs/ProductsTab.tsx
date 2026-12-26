@@ -1,14 +1,11 @@
 import type { ProductsReportData } from "@/admin/services/reports.service";
+import { fmt, fmtN, SHADOW } from "./helpers";
 
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
-function formatAmount(halalas: number): string {
-  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
-function formatNumber(n: number): string {
-  return n.toLocaleString("ar-SA");
-}
+
+
+
 
 export function ProductsTab({ data }: { data: ProductsReportData }) {
   return (
@@ -37,18 +34,18 @@ export function ProductsTab({ data }: { data: ProductsReportData }) {
                     {product.category}
                   </span>
                 </td>
-                <td className="px-6 py-4 text-sm text-slate-700 text-right">{formatNumber(product.sold)}</td>
+                <td className="px-6 py-4 text-sm text-slate-700 text-right">{fmtN(product.sold)}</td>
                 <td className="px-6 py-4 text-sm text-right">
                   {product.returned > 0 ? (
                     <span className="inline-flex items-center rounded-full bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700">
-                      {formatNumber(product.returned)}
+                      {fmtN(product.returned)}
                     </span>
                   ) : (
                     <span className="text-slate-400">—</span>
                   )}
                 </td>
                 <td className="px-6 py-4 text-sm font-semibold text-indigo-600 text-right">
-                  {formatAmount(product.revenue)} ر.س
+                  {fmt(product.revenue)} ر.س
                 </td>
               </tr>
             ))}

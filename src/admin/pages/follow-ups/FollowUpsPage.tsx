@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import { Search, X, Loader2, AlertCircle, RefreshCw } from "lucide-react";
+import { Search, X, Loader2, AlertCircle, RefreshCw, Glasses } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
-import { SHADOW } from "./followUpsData";
 import { FollowUpsTable } from "./components/FollowUpsTable";
 import { FollowUpStatsCard } from "./components/FollowUpStatsCard";
 import { useFollowUps } from "@/admin/hooks/useFollowUps";
@@ -15,6 +14,18 @@ const STATUS_TABS: { key: Status; label: string }[] = [
   { key: "open", label: "بانتظار البيع" },
   { key: "closed", label: "مُغلقة" },
 ];
+
+const CARD = "rounded-3xl bg-white shadow-[0_10px_40px_rgba(49,46,129,0.10)]";
+
+// كروت المكونات الفرعية: بدون حدود، ظل خفيف، ومؤشر يد
+const PAGE_STYLE = `
+  .followups-page :is(div, section, article)[class*="rounded-"][class*="border"]:not([class*="rounded-full"]):not(:has(> input, > select)) {
+    border: 0 !important;
+    box-shadow: 0 10px 40px rgb(49 46 129 / 0.10) !important;
+  }
+  .followups-page button:not(:disabled) { cursor: pointer; }
+  .followups-page tbody tr:hover { background-color: rgb(238 242 255 / 0.7); }
+`;
 
 function useDebounced<T>(value: T, delay = 350): T {
   const [debounced, setDebounced] = useState(value);
@@ -62,55 +73,49 @@ export function FollowUpsPage() {
   }
 
   return (
-    <div className="p-6 w-full" dir="rtl">
-      {/* ── Header + Stats ── */}
-      <div className="rounded-2xl bg-white px-6 pt-6 pb-6 mb-5" style={{ boxShadow: SHADOW }}>
-        <div className="flex items-center justify-between mb-6">
-          <div className="text-right">
-            <h1 className="text-2xl font-bold text-slate-800">جهاز اختبار النظارة</h1>
-            <p className="text-sm text-slate-500 mt-1">
-              متابعة العملاء الذين أجروا فحص النظر ولم يشتروا نظارة. ابدأ البيع بضغطة واحدة والمقاس جاهز.
-            </p>
-          </div>
+    <div className="followups-page min-h-full w-full space-y-5 bg-white p-4 sm:p-6" dir="rtl">
+      <style>{PAGE_STYLE}</style>
+
+      <header className="relative flex items-center gap-4 overflow-hidden rounded-[2rem] bg-gradient-to-bl from-indigo-600 via-indigo-900 to-slate-950 px-6 py-9 text-white sm:px-9">
+        <div aria-hidden className="pointer-events-none absolute -left-16 -top-24 h-80 w-80 rounded-full bg-fuchsia-500/30 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-32 right-1/4 h-80 w-80 rounded-full bg-cyan-400/25 blur-3xl" />
+        <span className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/15">
+          <Glasses className="h-8 w-8" aria-hidden />
+        </span>
+        <div className="relative">
+          <h1 className="text-2xl font-extrabold sm:text-3xl">جهاز اختبار النظارة</h1>
+          <p className="mt-2 text-sm text-indigo-200">
+            متابعة العملاء الذين أجروا فحص النظر ولم يشتروا نظارة. ابدأ البيع بضغطة واحدة والمقاس جاهز.
+          </p>
         </div>
+      </header>
+
+      <div className={cn(CARD, "p-5")}>
         <FollowUpStatsCard kpis={kpis} />
       </div>
 
-      {/* ── Filters ── */}
-      <div
-        className="rounded-2xl bg-white px-6 py-4 mb-5 flex flex-wrap items-center gap-4"
-        style={{ boxShadow: SHADOW }}
-      >
-        {/* Search */}
-        <div className="flex flex-1 min-w-[300px] items-center gap-3 rounded-xl border-2 border-slate-200 bg-white px-4 py-3 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 transition">
-          <Search className="h-5 w-5 text-slate-400 shrink-0" />
+      <div className={cn(CARD, "flex flex-wrap items-center gap-3 p-4")}>
+        <div className="flex min-w-[240px] flex-1 items-center gap-3 rounded-full bg-slate-100 px-5 py-3 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-400">
+          <Search className="h-5 w-5 shrink-0 text-indigo-500" aria-hidden />
           <input
             type="text"
             value={search}
             onChange={(e) => changeSearch(e.target.value)}
             placeholder="اسم العميل أو الجوال"
-            className="flex-1 bg-transparent text-sm font-medium text-slate-700 placeholder:text-slate-400 outline-none text-right"
+            aria-label="البحث باسم العميل أو الجوال"
+            className="flex-1 bg-transparent text-right text-sm font-medium text-slate-700 outline-none placeholder:text-slate-400"
           />
-          {isFetching && !isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-slate-300 shrink-0" aria-label="جاري التحديث" />
-          ) : null}
+          {isFetching && !isLoading && (
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-400" aria-label="جاري التحديث" />
+          )}
           {search && (
-            <button
-              type="button"
-              onClick={() => changeSearch("")}
-              className="text-slate-400 hover:text-slate-600 transition cursor-pointer"
-              aria-label="مسح البحث"
-            >
+            <button type="button" onClick={() => changeSearch("")} className="text-slate-400 hover:text-slate-700" aria-label="مسح البحث">
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        {/* Status tabs */}
-        <div
-          role="tablist"
-          className="flex items-center gap-2 rounded-xl border-2 border-slate-200 bg-white p-1.5"
-        >
+        <div role="tablist" className="flex items-center gap-1 rounded-full bg-slate-100 p-1.5">
           {STATUS_TABS.map((t) => (
             <button
               type="button"
@@ -119,10 +124,10 @@ export function FollowUpsPage() {
               key={t.key}
               onClick={() => changeStatus(t.key)}
               className={cn(
-                "rounded-lg px-5 py-2.5 text-sm font-bold transition-all cursor-pointer whitespace-nowrap",
+                "whitespace-nowrap rounded-full px-6 py-2 text-sm font-bold transition-all",
                 status === t.key
-                  ? "bg-indigo-600 text-white shadow-md"
-                  : "text-slate-500 hover:text-slate-700 hover:bg-slate-50",
+                  ? "bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-200"
+                  : "text-slate-600 hover:bg-white",
               )}
             >
               {t.label}
@@ -131,26 +136,19 @@ export function FollowUpsPage() {
         </div>
       </div>
 
-      {/* ── Table ── */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <div className="flex items-center justify-center py-20" role="status" aria-label="جاري التحميل">
+          <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
         </div>
       ) : isError && !data ? (
-        <div
-          className="rounded-2xl bg-white py-14 px-6 text-center"
-          style={{ boxShadow: SHADOW }}
-          role="alert"
-        >
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-rose-50">
-            <AlertCircle className="h-6 w-6 text-rose-500" />
-          </div>
+        <div className={cn(CARD, "px-6 py-14 text-center")} role="alert">
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-rose-500" />
           <p className="text-sm font-bold text-slate-800">تعذّر تحميل المتابعات</p>
-          <p className="mt-1 text-xs text-slate-400">تحقق من الاتصال وحاول مرة أخرى.</p>
+          <p className="mt-1 text-xs text-slate-500">تحقق من الاتصال وحاول مرة أخرى.</p>
           <button
             type="button"
             onClick={() => void refetch()}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 transition cursor-pointer active:scale-95"
+            className="mt-5 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700"
           >
             <RefreshCw className="h-4 w-4" />
             إعادة المحاولة

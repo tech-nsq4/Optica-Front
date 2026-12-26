@@ -21,6 +21,8 @@ export interface TreasuryEntry {
   kind: TreasuryKind;
   account: TreasuryAccount;
   target_account?: TreasuryAccount | null;
+  counter_account_id?: number | null;
+  counter_account?: { id: number; code: string; name: string } | null;
   amount: number; // هللات
   description: string;
   reference: string | null;
@@ -44,6 +46,61 @@ export interface ProviderSettlement {
   updated_at: string;
 }
 
+export type CardNetwork = "mada" | "card";
+export interface CardSettlement {
+  id: number;
+  branch_id: number;
+  network: CardNetwork;
+  network_label: string;
+  settle_date: string;
+  gross: number;
+  fee: number;
+  fee_tax: number;
+  net_to_bank: number;
+  reference: string | null;
+  voided: boolean;
+  void_reason: string | null;
+  voided_at: string | null;
+  voided_by: { id: number; name: string } | null;
+  created_by: { id: number; name: string };
+  created_at: string;
+  branch: { id: number; code: string | null; name: string };
+}
+
+export interface CardSettlementBalance {
+  branch_id: number;
+  code: string;
+  name: string;
+  mada: number;
+  card: number;
+}
+
+export interface CardSettlementsParams {
+  branch_id?: number;
+  network?: CardNetwork;
+  from?: string;
+  to?: string;
+}
+
+export interface CardSettlementsResponse {
+  message?: string;
+  data: {
+    balances: CardSettlementBalance[];
+    totals: { mada: number; card: number };
+    settlements: CardSettlement[];
+  };
+}
+
+export interface CreateCardSettlementPayload {
+  branch_id: number;
+  network: CardNetwork;
+  settle_date: string;
+  gross: number;
+  fee?: number;
+  fee_tax?: number;
+  reference?: string;
+}
+
 // ─── API Responses ────────────────────────────────────────────────────────────
 
 export interface TreasurySummaryResponse {
@@ -60,6 +117,7 @@ export interface TreasurySummaryResponse {
     locked_until: string; // YYYY-MM-DD or empty
     entries: TreasuryEntry[];
     provider_settlements: ProviderSettlement[];
+    card_settlements?: CardSettlement[];
   };
 }
 
@@ -100,10 +158,15 @@ export interface CreateTreasuryEntryPayload {
   kind: TreasuryKind;
   account: TreasuryAccount;
   target_account?: TreasuryAccount | null; // Required only if kind = "transfer"
+  counter_account_id?: number | null;
   amount: number; // هللات
   description: string;
   reference?: string | null;
 }
+
+export type UpdateTreasuryEntryPayload = Partial<
+  Omit<CreateTreasuryEntryPayload, "branch_id">
+>;
 
 export interface CreateProviderSettlementPayload {
   branch_id: number;
@@ -117,6 +180,12 @@ export interface CreateProviderSettlementPayload {
 
 export interface VoidSettlementPayload {
   reason: string;
+}
+
+export interface VoidCardSettlementPayload { reason: string }
+
+export interface PeriodLockPayload {
+  date: string; // YYYY-MM-DD
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
@@ -140,12 +209,34 @@ export const treasuryService = {
       `subscriber/treasury${buildQuery(params as Record<string, unknown>)}`
     ),
 
+  getCardSettlements: (params: CardSettlementsParams = {}) =>
+    api.get<CardSettlementsResponse>(
+      `subscriber/treasury/card-settlements${buildQuery(params as Record<string, unknown>)}`
+    ),
+
+  createCardSettlement: (payload: CreateCardSettlementPayload) =>
+    api.post<{ message: string; data: { settlement: CardSettlement } }>(
+      "subscriber/treasury/card-settlements", payload
+    ),
+
+  voidCardSettlement: (id: number, payload: VoidCardSettlementPayload) =>
+    api.post<{ message: string; data: { settlement: CardSettlement } }>(
+      `subscriber/treasury/card-settlements/${id}/void`, payload
+    ),
+
   /**
    * POST /subscriber/treasury/entries
    * Create new treasury entry (in/out/transfer)
    */
   createEntry: (payload: CreateTreasuryEntryPayload) =>
     api.post<TreasuryEntryResponse>("subscriber/treasury/entries", payload),
+
+  /**
+   * PUT /subscriber/treasury/entries/:id
+   * Update treasury entry
+   */
+  updateEntry: (id: number, payload: UpdateTreasuryEntryPayload) =>
+    api.put<TreasuryEntryResponse>(`subscriber/treasury/entries/${id}`, payload),
 
   /**
    * DELETE /subscriber/treasury/entries/:id
@@ -176,8 +267,8 @@ export const treasuryService = {
 
   /**
    * POST /subscriber/treasury/period-lock
-   * Lock accounting period
+   * Lock accounting period up to a given date
    */
-  lockPeriod: () =>
-    api.post<PeriodLockResponse>("subscriber/treasury/period-lock", {}),
+  lockPeriod: (payload: PeriodLockPayload) =>
+    api.post<PeriodLockResponse>("subscriber/treasury/period-lock", payload),
 };

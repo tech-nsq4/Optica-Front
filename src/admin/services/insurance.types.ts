@@ -22,11 +22,11 @@ export interface EligibilityRequest {
   branch_id: number;
 }
 
-export type EligibilityStatus = 
-  | 'eligible' 
-  | 'inactive' 
-  | 'not_found' 
-  | 'unavailable';
+export type EligibilityStatus =
+  | "eligible"
+  | "inactive"
+  | "not_found"
+  | "unavailable";
 
 export interface EligibilityPolicy {
   label: string;
@@ -53,15 +53,15 @@ export interface EligibilityResponse {
 
 // ─── Claim (المطالبة) ───────────────────────────────────────────────────────
 
-export type ClaimType = 'claim' | 'eligibility';
+export type ClaimType = "claim" | "eligibility";
 
-export type ClaimStatus = 
-  | 'draft'
-  | 'submitted'
-  | 'approved'
-  | 'partially_approved'
-  | 'rejected'
-  | 'paid';
+export type ClaimStatus =
+  | "draft"
+  | "submitted"
+  | "approved"
+  | "partially_approved"
+  | "rejected"
+  | "paid";
 
 export interface ClaimCustomer {
   id: number;
@@ -108,8 +108,8 @@ export interface Claim {
 }
 
 export interface ClaimsFilters {
-  status?: ClaimStatus | '';
-  insurer?: number | '';
+  status?: ClaimStatus | "";
+  insurer?: number | "";
 }
 
 export interface ClaimsResponse {
@@ -140,7 +140,7 @@ export interface SubmitDraftsResponse {
 // ─── Payment ────────────────────────────────────────────────────────────────
 
 export interface RecordPaymentRequest {
-  amount: number; 
+  amount: number;
   reference?: string;
   paid_at: string;
 }
@@ -170,5 +170,65 @@ export interface WriteOffResponse {
       total: number;
       customer_due: number;
     };
+  };
+}
+
+export type InsuranceReceivableBucket =
+  | "0_30"
+  | "31_60"
+  | "61_90"
+  | "91_120"
+  | "over_120";
+
+export interface InsuranceReceivableBuckets {
+  "0_30": number;
+  "31_60": number;
+  "61_90": number;
+  "91_120": number;
+  over_120: number;
+}
+
+export interface InsuranceReceivableClaim {
+  id: number;
+  number: string;
+  status: ClaimStatus;
+  submitted_at: string | null;
+  approved_amount: number | null;
+  can_collect: boolean;
+  can_write_off: boolean;
+}
+
+export interface InsuranceReceivableInvoice {
+  invoice_id: number;
+  invoice_number: string;
+  issued_on: string;
+  invoice_total: number;
+  branch: { id: number; name: string };
+  customer: { id: number; name: string };
+  insurer: { id: number | null; name: string };
+  claim: InsuranceReceivableClaim | null;
+  amount: number;
+  age_days: number;
+  bucket: InsuranceReceivableBucket;
+}
+
+export interface InsuranceReceivablesResponse {
+  message: string;
+  data: {
+    as_of: string;
+    totals: {
+      invoices: number;
+      amount: number;
+      buckets: InsuranceReceivableBuckets;
+    };
+    insurers: Array<{
+      insurer_id: number | null;
+      name: string;
+      invoices: number;
+      amount: number;
+      buckets: InsuranceReceivableBuckets;
+      oldest_days: number | null;
+    }>;
+    invoices: InsuranceReceivableInvoice[];
   };
 }

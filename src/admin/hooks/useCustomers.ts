@@ -4,17 +4,17 @@ import {
   type CustomersParams,
   type CreateCustomerPayload,
 } from "@/admin/services/customers.service";
-import { useBranchContext } from "./useBranchContext";
+import { useAppStore } from "@/shared/store/useAppStore";
 
 const KEY = ["admin", "customers"] as const;
 
 export function useCustomers(params?: CustomersParams) {
-  const branchId = useBranchContext();
-  
+  const isLoggedIn = !!useAppStore((s) => s.adminToken);
+
   return useQuery({
-    queryKey: [...KEY, branchId, params],
-    queryFn: () => customersService.list({ ...params, branch_id: branchId ?? undefined }),
-    enabled: !!branchId,
+    queryKey: [...KEY, params],
+    queryFn:  () => customersService.list(params),
+    enabled:  isLoggedIn,
     staleTime: 1000 * 60,
   });
 }

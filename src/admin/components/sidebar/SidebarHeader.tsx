@@ -1,6 +1,5 @@
 import { useAppStore } from "@/shared/store/useAppStore";
 import { cleanText } from "@/shared/lib/text";
-import { BranchSelector } from "../BranchSelector";
 
 function getInitials(name: string) {
   const parts = name.split(/\s+/).filter(Boolean);
@@ -15,7 +14,7 @@ export function SidebarHeader() {
   const userRole = cleanText(adminUser?.role?.name || adminUser?.title) || "Admin";
 
   return (
-    <div className="shrink-0 space-y-3 px-3 pb-3 pt-4">
+    <div className="shrink-0 px-3 pb-3 pt-4">
       <div className="flex items-center gap-3 rounded-2xl border border-indigo-100/70 bg-gradient-to-b from-indigo-50/70 to-white p-3">
         {/* Avatar */}
         <div className="relative shrink-0">
@@ -37,9 +36,6 @@ export function SidebarHeader() {
           </span>
         </div>
       </div>
-
-      {/* Branch Selector */}
-      <BranchSelector />
     </div>
   );
 }

@@ -1,5 +1,6 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { adminAuthService } from "@/admin/services/auth.service";
 import { useAppStore } from "@/shared/store/useAppStore";
 import { NetworkError, ApiError } from "@/shared/services/api";
@@ -7,24 +8,32 @@ import { NetworkError, ApiError } from "@/shared/services/api";
 // ─── Login ────────────────────────────────────────────────────────────────────
 
 export function useAdminLogin() {
-  const navigate     = useNavigate();
-  const setAdminAuth = useAppStore((s) => s.setAdminAuth);
+  const navigate       = useNavigate();
+  const queryClient    = useQueryClient();
+  const setAdminAuth   = useAppStore((s) => s.setAdminAuth);
 
   const [isPending, setIsPending] = useState(false);
   const [error,     setError]     = useState("");
 
-  async function login(phone: string, password: string, slug: string) {
+  async function login(identifier: string, password: string, slug: string) {
     setError("");
     setIsPending(true);
     try {
-      const res = await adminAuthService.login({ phone, password, slug });
-      setAdminAuth(res.data.token, res.data.user);
+      const res = await adminAuthService.login({ login: identifier, password, slug });
+      queryClient.clear(); // امسح بيانات الحساب اللي قبله
+      setAdminAuth(res.data.token, res.data.user, res.data.branch_session);
+
+      if (res.data.must_change_password) {
+        return navigate("/change-password");
+      }
+      if (res.data.branch_session.requires_selection) {
+        return navigate("/select-branch");
+      }
       navigate("/dashboard");
     } catch (err: unknown) {
       if (err instanceof NetworkError) {
         setError("فشل الاتصال. تحقق من الإنترنت أو تواصل مع الدعم الفني.");
       } else if (err instanceof ApiError) {
-        // Check if it's a rate limiting error (extract seconds if available)
         const rateLimitMatch = err.message?.match(/Try again in (\d+) seconds/i);
         if (rateLimitMatch || err.message?.includes("Too many")) {
           const seconds = rateLimitMatch ? parseInt(rateLimitMatch[1]) : null;
@@ -35,7 +44,9 @@ export function useAdminLogin() {
             setError("محاولات تسجيل دخول كثيرة جداً. حاول مرة أخرى بعد قليل");
           }
         } else if (err.status === 401 || err.status === 422) {
-          setError(err.message || "البريد الإلكتروني أو كلمة المرور غير صحيحة");
+          // الخطأ ممكن يرجع على errors.login
+          const loginErr = (err as ApiError & { errors?: Record<string, string[]> }).errors?.login?.[0];
+          setError(loginErr ?? err.message ?? "بيانات الدخول غير صحيحة");
         } else if (err.status >= 500) {
           setError("خطأ في الخادم. حاول مرة أخرى لاحقاً.");
         } else {
@@ -44,7 +55,7 @@ export function useAdminLogin() {
       } else {
         setError("حدث خطأ غير متوقع، حاول مرة أخرى");
       }
-      throw err; // Re-throw so the page can register the failure
+      throw err;
     } finally {
       setIsPending(false);
     }
@@ -67,7 +78,6 @@ export function useAdminLogout() {
     } catch {
       // يكمل الـ logout حتى لو الـ API فشل
     } finally {
-      // نفضل على الـ overlay شوية عشان تبان
       await new Promise((r) => setTimeout(r, 1200));
       clearAdminAuth();
       navigate("/login");
@@ -77,7 +87,43 @@ export function useAdminLogout() {
   return { logout, loggingOut };
 }
 
-// ─── Forgot Password (3 steps) ─���──────────────────────────────────────────────
+// ─── Select Branch ────────────────────────────────────────────────────────────
+
+export function useSelectBranch() {
+  const navigate         = useNavigate();
+  const queryClient      = useQueryClient();
+  const setBranchSession = useAppStore((s) => s.setBranchSession);
+  const clearAdminAuth   = useAppStore((s) => s.clearAdminAuth);
+  const [isPending, setIsPending] = useState(false);
+  const [error,     setError]     = useState("");
+
+  async function selectBranch(branchId: number) {
+    setError("");
+    setIsPending(true);
+    try {
+      const res = await adminAuthService.selectBranch(branchId);
+      setBranchSession(res.data.branch_session);
+      navigate("/dashboard");
+      await queryClient.invalidateQueries(); // حمّل بيانات الفرع الجديد
+    } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 401) {
+        clearAdminAuth();
+        navigate("/login");
+      } else if (err instanceof ApiError && err.status === 422) {
+        const branchErr = (err as ApiError & { errors?: Record<string, string[]> }).errors?.branch_id?.[0];
+        setError(branchErr ?? "الفرع غير متاح");
+      } else {
+        setError(err instanceof Error ? err.message : "حدث خطأ");
+      }
+    } finally {
+      setIsPending(false);
+    }
+  }
+
+  return { selectBranch, isPending, error };
+}
+
+// ─── Forgot Password (3 steps) ────────────────────────────────────────────────
 
 export function useForgotPassword() {
   const [step,       setStep]       = useState<"phone" | "otp" | "reset" | "done">("phone");
@@ -87,7 +133,6 @@ export function useForgotPassword() {
   const [resetToken, setResetToken] = useState("");
   const [expiresAt,  setExpiresAt]  = useState("");
 
-  // خطوة 1: طلب OTP
   async function requestOtp(phoneNumber: string) {
     setError("");
     setIsPending(true);
@@ -105,7 +150,6 @@ export function useForgotPassword() {
     }
   }
 
-  // خطوة 2: التحقق من OTP
   async function verifyOtp(otp: string) {
     setError("");
     setIsPending(true);
@@ -121,7 +165,6 @@ export function useForgotPassword() {
     }
   }
 
-  // خطوة 3: تغيير كلمة المرور
   async function resetPassword(password: string, passwordConfirmation: string) {
     setError("");
     setIsPending(true);

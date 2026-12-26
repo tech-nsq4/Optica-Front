@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X, Check, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { SHADOW } from "../employeesData";
 import { useUpdateMember } from "@/admin/hooks/useTeam";
 import type { TeamMember } from "@/admin/services/team.service";
@@ -13,13 +14,18 @@ export function EmployeeModal({ employee, onClose }: Props) {
   const [name,  setName]  = useState(employee.name);
   const [title, setTitle] = useState(employee.title ?? "");
   const [email, setEmail] = useState(employee.email ?? "");
+  const [salary, setSalary] = useState(employee.salary == null ? "" : (employee.salary / 100).toFixed(2));
 
   const updateMut = useUpdateMember();
   const errMsg = updateMut.error instanceof Error ? updateMut.error.message : "";
 
   function handleSave() {
+    if (salary.trim() && (!Number.isFinite(Number(salary)) || Number(salary) < 0)) {
+      toast.error("اكتب راتبًا شهريًا صحيحًا");
+      return;
+    }
     updateMut.mutate(
-      { id: employee.id, payload: { name, title: title || undefined, email: email || undefined } },
+      { id: employee.id, payload: { name, title: title || undefined, email: email || undefined, ...(salary.trim() ? { salary: Math.round(Number(salary) * 100) } : employee.salary != null ? { salary: 0 } : {}) } },
       { onSuccess: onClose }
     );
   }
@@ -51,6 +57,11 @@ export function EmployeeModal({ employee, onClose }: Props) {
               type="text" value={name} onChange={e => setName(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-400 transition text-right"
             />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-right text-xs font-medium text-slate-500">الراتب الشهري (ريال)</label>
+            <input type="number" min="0" step="0.01" inputMode="decimal" value={salary} onChange={e => setSalary(e.target.value)} dir="ltr" className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-left text-sm text-slate-700 outline-none transition focus:border-indigo-400" />
           </div>
 
           {/* Title */}

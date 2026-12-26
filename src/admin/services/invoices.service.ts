@@ -70,6 +70,10 @@ export interface InvoiceListItem {
   branch: InvoiceBranch;
   customer_id: number | null;
   customer: InvoiceCustomer | null;
+  salesperson_id?: number | null;
+  salesperson?: { id: number; name: string } | null;
+  commission_rate?: number | null;
+  commission_amount?: number;
   prescription_id: number | null;
   gross: number;
   discount: number;

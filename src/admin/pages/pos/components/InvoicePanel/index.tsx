@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { UserRound, FlaskConical, Shield, Wallet } from "lucide-react";
-import { useCreateSale, usePOSLabs } from "@/admin/hooks/usePOS";
+import { useCreateSale, usePOSLabs, usePOSSellers } from "@/admin/hooks/usePOS";
+import { useLensOptions, LENS_OPTIONS_KEY } from "@/admin/hooks/useLensOptions";
 import { insuranceService } from "@/admin/services/insurance";
 import { useToast } from "@/shared/components/ToastContainer";
 import { usePermissions } from "@/admin/hooks/usePermissions";
+import { isOnOrAfterToday } from "@/shared/utils/date";
 import type { EligibilityStatus } from "@/admin/services/insurance.types";
-import type { POSProduct } from "@/admin/services/pos.service";
+import type { POSProduct, LabOrderFormSnapshot } from "@/admin/services/pos.service";
 import type { CartItem } from "../../types";
 import {
   useInvoiceState,
@@ -15,7 +17,7 @@ import {
   useInvoiceCalculations,
   usePrescriptionAutoSelect,
 } from "./hooks";
-import { buildPayments, buildLabOrder } from "./helpers";
+import { buildPayments, buildLabOrder, paymentReferenceIssue } from "./helpers";
 import { InvoicePanelHeader } from "./InvoicePanelHeader";
 import { InvoiceTypeSection } from "./InvoiceTypeSection";
 import { CustomerSection } from "./CustomerSection";
@@ -29,6 +31,7 @@ import { SubmitSection } from "./SubmitSection";
 import { QuickCustomerModal } from "./QuickCustomerModal";
 import { SuccessModal } from "./SuccessModal";
 import { EligibilityResultModal } from "./EligibilityResultModal";
+import { SellerSection } from "./SellerSection";
 
 type TabKey = "customer" | "lab" | "ins" | "pay";
 
@@ -46,10 +49,33 @@ interface Props {
   onAdd: (p: POSProduct) => void;
   onDecrease: (id: number) => void;
   onClearCart: () => void;
-  onHold: () => void;
+  /** بياخد لقطة الفورم وقت تعليق السلة عشان تتحفظ جوه الـ payload */
+  onHold: (snapshot: {
+    customerId: number | null;
+    discount: number;
+    insuranceShare: number;
+    order: LabOrderFormSnapshot;
+    salespersonId: number | null;
+  }) => void;
+  /** لقطة فورم طلب التصنيع المرجّعة من سلة معلّقة (null لو مفيش استرجاع جديد) */
+  restoredDraft?: LabOrderFormSnapshot | null;
+  restoredSalespersonId?: number | null;
+  /** بيستدعى بعد تطبيق اللقطة عشان الصفحة تصفّر الحالة */
+  onDraftApplied?: () => void;
 }
 
-export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onClearCart, onHold }: Props) {
+export function InvoicePanel({
+  cart,
+  branchId,
+  onRemove,
+  onAdd,
+  onDecrease,
+  onClearCart,
+  onHold,
+  restoredDraft,
+  restoredSalespersonId,
+  onDraftApplied,
+}: Props) {
   const qc = useQueryClient();
   const state = useInvoiceState();
   const createSale = useCreateSale();
@@ -63,12 +89,59 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
     policies: Array<{ label: string; reference: string }>;
   } | null>(null);
   const [showEligibilityModal, setShowEligibilityModal] = useState(false);
+  const [salespersonId, setSalespersonId] = useState<number | null>(null);
+  const [recoveringSeller, setRecoveringSeller] = useState(false);
+  const [rejectedSalespersonId, setRejectedSalespersonId] = useState<number | null | undefined>(undefined);
+  const [sellerRecoveryBlocked, setSellerRecoveryBlocked] = useState(false);
 
   const hasEligibilityPermission = permissions.includes("*") || permissions.includes("insurance.eligibility");
 
   const customer = useCustomerManagement();
   const { data: labsData } = usePOSLabs();
   const labs = labsData?.data.labs ?? [];
+  const sellersQuery = usePOSSellers(branchId);
+  const sellersData = sellersQuery.data?.data;
+  const sellers = sellersData?.sellers ?? [];
+
+  useEffect(() => {
+    if (sellersData && sellersData.branch_id === branchId) {
+      setSalespersonId(sellersData.default_salesperson_id ?? null);
+    }
+  }, [branchId, sellersData]);
+
+  // القوائم الديناميكية لأنواع العدسات والطلاءات (النشط فقط لنقطة البيع)
+  const { data: lensOptionsData, refetch: refetchLensOptions } = useLensOptions({ active_only: true });
+  const lensTypes = lensOptionsData?.data.lens_types ?? [];
+  const coatingOptions = lensOptionsData?.data.coatings ?? [];
+
+  // لو الـ lens_type_id المحفوظ في سلة معلّقة بقى غير نشط، نشيله ونحذف الطلاءات المعطّلة كمان
+  useEffect(() => {
+    if (restoredDraft) {
+      state.applyLabSnapshot(restoredDraft);
+      onDraftApplied?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restoredDraft]);
+
+  useEffect(() => {
+    if (restoredSalespersonId !== undefined) {
+      setSalespersonId(restoredSalespersonId);
+      if (restoredSalespersonId !== rejectedSalespersonId) {
+        setRejectedSalespersonId(undefined);
+        setSellerRecoveryBlocked(false);
+      }
+      onDraftApplied?.();
+    }
+  }, [restoredSalespersonId, rejectedSalespersonId]);
+
+  // تنظيف الاختيارات لو القائمة اتغيّرت (تعطيل/حذف من شاشة الإعدادات)
+  useEffect(() => {
+    if (state.lensTypeId != null && !lensTypes.some(t => t.id === state.lensTypeId)) {
+      state.setLensTypeId(null);
+    }
+    state.setCoatingIds(prev => prev.filter(id => coatingOptions.some(c => c.id === id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lensTypes, coatingOptions]);
 
   usePrescriptionAutoSelect(
     customer.customerPrescriptions,
@@ -96,15 +169,21 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
   });
 
   // Validation
-  const labOrderMissing = calc.needsLab && (!state.labId || !state.dueDate || !state.prescriptionId);
+  const referenceIssue = paymentReferenceIssue(state.split, state.method, state.splitAmts, state.reference);
+  const labOrderMissing =
+    calc.needsLab &&
+    (!state.madeToOrder ||
+      !state.labId ||
+      !state.dueDate ||
+      !isOnOrAfterToday(state.dueDate));
   const missingInfo = (calc.needsLab && !customer.customerId) || labOrderMissing;
   const b2bMissing = state.invoiceType === "b2b" && !customer.customerId;
   // السلة الفاضية كانت بتعدي من الفحص — اتضاف شرط cart.length
   const disabled =
-    cart.length === 0 || missingInfo || b2bMissing || !calc.splitOk || calc.insuranceError || createSale.isPending;
+    cart.length === 0 || missingInfo || b2bMissing || !calc.splitOk || calc.insuranceError || !!referenceIssue || createSale.isPending || recoveringSeller || sellerRecoveryBlocked;
 
-  function toggleCoating(c: string) {
-    state.setCoatings(p => (p.includes(c) ? p.filter(x => x !== c) : [...p, c]));
+  function toggleCoatingId(id: number) {
+    state.setCoatingIds(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
   }
 
   async function handleVerifyInsurance() {
@@ -141,10 +220,7 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
   function submit() {
     if (disabled) return;
 
-    const order = buildLabOrder(
-      calc.needsLab, state.labId, state.dueDate, state.depositPct, state.lensType, state.coatings,
-      state.tint, state.pdR, state.pdL, state.segR, state.segL, state.frameSource, state.labNote
-    );
+    const order = buildLabOrder(state.labSnapshot());
 
     const payload = {
       branch_id: branchId,
@@ -157,11 +233,52 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
       tax_treatment: state.taxKey,
       payments: buildPayments(state.split, state.method, state.splitAmts, state.reference, calc.customerPays),
       order,
+      salesperson_id: salespersonId,
       idempotency_key: state.idempotencyKey.current,
     };
 
     createSale.mutate(payload, {
       onSuccess: (data: any) => state.setInvoice(data?.data?.invoice ?? { number: "—" }),
+      onError: async (err: any) => {
+        // 422 على نوع العدسة أو الطلاءات معناها القائمة اتغيّرت من شاشة الإعدادات
+        const fields = Object.keys(err?.errors ?? {});
+        if (
+          fields.includes("order.lens_type_id") ||
+          fields.includes("order.coating_ids") ||
+          fields.includes("lens_type_id") ||
+          fields.includes("coating_ids")
+        ) {
+          void refetchLensOptions();
+          qc.invalidateQueries({ queryKey: LENS_OPTIONS_KEY });
+          toast.info("تم تحديث قوائم أنواع العدسات والطلاءات — اختر مرة أخرى");
+        }
+        if (fields.includes("salesperson_id")) {
+          setRecoveringSeller(true);
+          setRejectedSalespersonId(salespersonId);
+          setSellerRecoveryBlocked(true);
+          setSalespersonId(null);
+          try {
+            const result = await sellersQuery.refetch();
+            const fresh = result.data?.data;
+            const freshSellers = fresh?.branch_id === branchId ? fresh.sellers : [];
+            const defaultSeller = freshSellers.find((seller) =>
+              seller.id === fresh?.default_salesperson_id && seller.id !== salespersonId
+            );
+            const currentUser = freshSellers.find((seller) =>
+              seller.is_current_user && seller.id !== salespersonId
+            );
+            const replacement = defaultSeller ?? currentUser;
+            if (replacement) {
+              setSalespersonId(replacement.id);
+              setRejectedSalespersonId(undefined);
+              setSellerRecoveryBlocked(false);
+            }
+          } finally {
+            setRecoveringSeller(false);
+          }
+          toast.info("تم تحديث قائمة البائعين — اختر بائعًا نشطًا في الفرع");
+        }
+      },
     });
   }
 
@@ -172,8 +289,8 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
 
   const [tab, setTab] = useState<TabKey>("customer");
 
-  const customerWarn = (calc.needsLab && (!customer.customerId || !state.prescriptionId)) || b2bMissing;
-  const labWarn = calc.needsLab && (!state.labId || !state.dueDate);
+  const customerWarn = (calc.needsLab && !customer.customerId) || b2bMissing;
+  const labWarn = labOrderMissing;
   const TABS = [
     { k: "customer", label: "العميل", icon: UserRound, warn: customerWarn },
     { k: "lab", label: "المعمل", icon: FlaskConical, warn: labWarn },
@@ -188,7 +305,18 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
         dir="rtl"
         className="flex h-[calc(100vh-7rem)] flex-col overflow-hidden rounded-3xl bg-white text-right shadow-[0_2px_6px_rgba(15,23,42,.04),0_24px_60px_-20px_rgba(15,23,42,.22)]"
       >
-        <InvoicePanelHeader cart={cart} onHold={onHold} />
+        <InvoicePanelHeader
+          cart={cart}
+          onHold={() =>
+            onHold({
+              customerId: customer.customerId,
+              discount: calc.discount,
+              insuranceShare: calc.insurance,
+              order: state.labSnapshot(),
+              salespersonId,
+            })
+          }
+        />
 
         {/* السلة */}
         <div className="shrink-0 px-4 pb-3">
@@ -233,12 +361,22 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
               needsCustomer={calc.needsLab || state.invoiceType === "b2b"}
               hasInsurance={customer.hasInsurance}
             />
+            <SellerSection
+              sellers={sellers}
+              salespersonId={salespersonId}
+              onSelect={(id) => {
+                setSalespersonId(id);
+                if (id !== rejectedSalespersonId) {
+                  setRejectedSalespersonId(undefined);
+                  setSellerRecoveryBlocked(false);
+                }
+              }}
+            />
             <PrescriptionSection
               customerId={customer.customerId}
               prescriptionId={state.prescriptionId}
               setPrescriptionId={state.setPrescriptionId}
               prescriptions={customer.customerPrescriptions}
-              needsPrescription={calc.needsLab}
             />
           </div>
 
@@ -253,10 +391,12 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
               setDueDate={state.setDueDate}
               depositPct={state.depositPct}
               setDepositPct={state.setDepositPct}
-              lensType={state.lensType}
-              setLensType={state.setLensType}
-              coatings={state.coatings}
-              toggleCoating={toggleCoating}
+              lensTypes={lensTypes}
+              lensTypeId={state.lensTypeId}
+              setLensTypeId={state.setLensTypeId}
+              coatings={coatingOptions}
+              coatingIds={state.coatingIds}
+              toggleCoatingId={toggleCoatingId}
               tint={state.tint}
               setTint={state.setTint}
               pdR={state.pdR}
@@ -340,6 +480,7 @@ export function InvoicePanel({ cart, branchId, onRemove, onAdd, onDecrease, onCl
             needsCustomerForInsurance={calc.needsCustomerForInsurance}
             insuranceExpired={calc.insuranceExpired}
             insuranceExceedsCap={calc.insuranceExceedsCap}
+            referenceIssue={referenceIssue}
           />
         </div>
       </div>

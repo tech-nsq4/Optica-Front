@@ -1,4 +1,5 @@
 import { SHADOW } from "../eyeExamsData";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 import type { Prescription } from "@/admin/services/prescriptions.service";
 
 interface Props { exam: Prescription; }
@@ -9,7 +10,9 @@ export function PreviousRxCard({ exam }: Props) {
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-base font-bold text-slate-800">الوصفة السابقة</h3>
         <span className="text-xs font-medium text-slate-400">
-          {new Date(exam.examined_at).toLocaleDateString("ar-SA")}
+          {new Date(exam.examined_at).toLocaleDateString("ar-SA", {
+            timeZone: timeZoneForApiValue(exam.examined_at),
+          })}
         </span>
       </div>
       <div className="overflow-hidden rounded-xl border border-slate-200">

@@ -1,6 +1,7 @@
 ﻿import { useParams, Link } from "react-router-dom";
 import { AlertCircle } from "lucide-react";
 import { useInvoice, useInvoiceCreditNotes } from "@/admin/hooks/useInvoices";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 import {
   InvoiceDetailHeader,
   InvoiceInfoCard,
@@ -81,7 +82,9 @@ export function InvoiceDetailPage() {
                         {cn.number}
                       </span>
                       <span className="text-xs text-slate-400">
-                        {new Date(cn.issued_at).toLocaleDateString("ar-SA")}
+                        {new Date(cn.issued_at).toLocaleDateString("ar-SA", {
+                          timeZone: timeZoneForApiValue(cn.issued_at),
+                        })}
                       </span>
                     </Link>
                   ))}

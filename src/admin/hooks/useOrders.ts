@@ -6,32 +6,29 @@ import {
   type DeliverPayload,
 } from "@/admin/services/orders.service";
 import { normalizeOrder } from "@/admin/pages/orders/utils/normalizeOrder";
-import { useBranchContext } from "./useBranchContext";
+import { useBranchContext, useBranchContextKey } from "./useBranchContext";
+import { useAppStore } from "@/shared/store/useAppStore";
 
 const KEY = ["admin", "orders"] as const;
 const LABS_KEY = ["admin", "labs"] as const;
 
-// ─── Labs ─────────────────────────────────────────────────────────────────────
-
 export function useLabs() {
   return useQuery({
     queryKey: LABS_KEY,
-    queryFn: () => ordersService.labs(),
-    staleTime: 1000 * 60 * 10, // labs don't change often
+    queryFn:  () => ordersService.labs(),
+    staleTime: 1000 * 60 * 10,
   });
 }
 
-// ─── Board ────────────────────────────────────────────────────────────────────
-
 export function useOrdersBoard() {
-  const branchId = useBranchContext();
-  
+  const branchId   = useBranchContext();
+  const branchKey  = useBranchContextKey();
+  const isLoggedIn = !!useAppStore((s) => s.adminToken);
+
   return useQuery({
-    queryKey: [...KEY, "board", branchId],
-    queryFn: async () => {
-      const response = await ordersService.board(branchId ?? undefined);
-      
-      // Normalize all orders in each column
+    queryKey: [...KEY, "board", branchKey, branchId],
+    queryFn:  async () => {
+      const response = await ordersService.board(branchId);
       if (response?.data?.columns) {
         Object.keys(response.data.columns).forEach((stage) => {
           const column = response.data.columns[stage as keyof typeof response.data.columns];
@@ -40,12 +37,11 @@ export function useOrdersBoard() {
           }
         });
       }
-      
       return response;
     },
-    enabled: !!branchId,
+    enabled:  isLoggedIn,
     staleTime: 1000 * 30,
-    refetchInterval: 1000 * 60, // auto-refresh every minute
+    refetchInterval: 1000 * 60,
   });
 }
 

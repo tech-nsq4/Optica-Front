@@ -1,6 +1,7 @@
 ﻿import { useParams, useNavigate, Link } from "react-router-dom";
 import { Monitor, Printer, Pencil, Loader2 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 import { SHADOW } from "./eyeExamsData";
 import { ExamCustomerCard, AfterExamCard, ActionsCard } from "./components/DetailComponents";
 import { usePrescription } from "@/admin/hooks/usePrescriptions";
@@ -140,10 +141,12 @@ export function EyeExamDetailPage() {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: timeZoneForApiValue(prescription.examined_at),
   });
   const examTime = new Date(prescription.created_at).toLocaleTimeString("ar-SA", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Asia/Riyadh",
   });
   const typeLabel =
     prescription.type === "distance"

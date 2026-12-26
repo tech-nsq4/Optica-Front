@@ -18,7 +18,7 @@ export function QuickCustomerModal({ onClose, onCreated }: Props) {
   function save() {
     if (!name.trim() || !phoneOk || create.isPending) return;
     create.mutate(
-      { name: name.trim(), phone },
+      { name: name.trim(), phone, health_data_consent: true },
       {
         onSuccess: res => {
           const c = res.data.customer;

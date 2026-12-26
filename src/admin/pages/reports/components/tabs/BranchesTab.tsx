@@ -1,14 +1,11 @@
 import type { BranchesReportData } from "@/admin/services/reports.service";
+import { fmt, fmtN, SHADOW } from "./helpers";
 
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
-function formatAmount(halalas: number): string {
-  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
-function formatNumber(n: number): string {
-  return n.toLocaleString("ar-SA");
-}
+
+
+
 
 export function BranchesTab({ data }: { data: BranchesReportData }) {
   const maxNet = Math.max(1, ...data.branches.map((b) => b.net));
@@ -34,12 +31,12 @@ export function BranchesTab({ data }: { data: BranchesReportData }) {
             {data.branches.map((branch) => (
               <tr key={branch.branch_id} className="hover:bg-slate-50">
                 <td className="px-6 py-4 text-sm font-medium text-slate-900">{branch.name}</td>
-                <td className="px-6 py-4 text-sm text-slate-700 text-right">{formatNumber(branch.invoices)}</td>
-                <td className="px-6 py-4 text-sm text-slate-900 text-right">{formatAmount(branch.sales)} ر.س</td>
-                <td className="px-6 py-4 text-sm text-slate-700 text-right">{formatAmount(branch.tax)} ر.س</td>
+                <td className="px-6 py-4 text-sm text-slate-700 text-right">{fmtN(branch.invoices)}</td>
+                <td className="px-6 py-4 text-sm text-slate-900 text-right">{fmt(branch.sales)} ر.س</td>
+                <td className="px-6 py-4 text-sm text-slate-700 text-right">{fmt(branch.tax)} ر.س</td>
                 <td className="px-6 py-4">
                   <div className="flex flex-col items-stretch gap-1.5">
-                    <span className="text-sm font-semibold text-indigo-600 text-right">{formatAmount(branch.net)} ر.س</span>
+                    <span className="text-sm font-semibold text-indigo-600 text-right">{fmt(branch.net)} ر.س</span>
                     <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-indigo-500 rounded-full"

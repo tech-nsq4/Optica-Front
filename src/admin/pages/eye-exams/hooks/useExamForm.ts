@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
+import { todayBusinessDateKey } from "@/shared/utils/date";
 import type { RxRow } from "../components/RxGrid";
 
 const EMPTY_ROW: RxRow = { sph: "", cyl: "", axis: "", add: "", prism: "", base: "", va: "" };
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => todayBusinessDateKey();
 
 function isBadAxis(a: string) {
   if (a === "") return false;

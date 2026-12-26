@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, Check } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 import { SHADOW } from "../eyeExamsData";
 import type { Customer } from "@/admin/services/prescriptions.service";
 
@@ -97,7 +98,9 @@ export function CustomerInfoCard({ customer }: { customer: Customer }) {
           <div className="flex justify-between items-center">
             <span className="text-xs font-semibold text-slate-400 uppercase">آخر فحص</span>
             <span className="text-sm font-medium text-slate-600">
-              {new Date(customer.last_exam_at).toLocaleDateString("ar-SA")}
+              {new Date(customer.last_exam_at).toLocaleDateString("ar-SA", {
+                timeZone: timeZoneForApiValue(customer.last_exam_at),
+              })}
             </span>
           </div>
         )}

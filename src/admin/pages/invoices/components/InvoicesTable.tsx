@@ -4,8 +4,6 @@ import type { InvoiceListItem } from "@/admin/services/invoices.service";
 import { PaymentBadge, ZatcaBadge, TypeBadge } from "./InvoiceBadges";
 import { formatAmount, formatDate, formatTime } from "../helpers";
 
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
-
 function SkeletonRow() {
   return (
     <tr className="border-b border-slate-50">
@@ -138,13 +136,10 @@ export function InvoicesTable({
   onRowClick: (id: number) => void;
 }) {
   return (
-    <div
-      className="rounded-2xl bg-white overflow-hidden"
-      style={{ boxShadow: SHADOW }}
-    >
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       {/* Page totals bar */}
       {totals && (
-        <div className="flex items-center justify-end gap-6 border-b border-slate-100 px-6 py-3 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-2 border-b border-slate-100 bg-white px-5 py-3.5 text-xs text-slate-500 sm:px-6">
           <span>
             إجمالي الصفحة:
             <span className="mr-1 font-bold text-slate-800">
@@ -170,7 +165,7 @@ export function InvoicesTable({
       <div className="overflow-x-auto">
         <table className="w-full text-right min-w-[900px]">
           <thead>
-            <tr className="border-b border-slate-100 bg-slate-50/60">
+            <tr className="border-b border-slate-200 bg-slate-50/80">
               {[
                 "الرقم / التاريخ",
                 "الفرع",
@@ -185,7 +180,7 @@ export function InvoicesTable({
               ].map((h, i) => (
                 <th
                   key={i}
-                  className="px-4 py-3 text-xs font-bold text-slate-500 text-right whitespace-nowrap"
+                  className="whitespace-nowrap px-4 py-3.5 text-right text-xs font-semibold text-slate-500"
                 >
                   {h}
                 </th>

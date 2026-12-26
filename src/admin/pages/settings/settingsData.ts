@@ -9,10 +9,11 @@ export type Tab =
   | "examiners"
   | "identity"
   | "sales"
+  | "lens"
   | "messages"
   | "subscription";
 
-export const TABS: { key: Tab; label: string }[] = [
+export const TABS: { key: Tab; label: string; requiresSettingsManage?: boolean }[] = [
   { key: "entity",       label: "المنشأة" },
   { key: "branches",     label: "الفروع" },
   { key: "brands",       label: "الماركات" },
@@ -21,6 +22,7 @@ export const TABS: { key: Tab; label: string }[] = [
   { key: "examiners",    label: "الأخصائيين" },
   { key: "identity",     label: "الهوية" },
   { key: "sales",        label: "البيع والضريبة" },
+  { key: "lens",         label: "العدسات والطلاءات", requiresSettingsManage: true },
   { key: "messages",     label: "رسائل العملاء" },
   { key: "subscription", label: "الاشتراك والفوترة" },
 ];

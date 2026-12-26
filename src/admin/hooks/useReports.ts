@@ -1,22 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { reportsService, type ReportParams } from "@/admin/services/reports.service";
+import { useBranchContextKey } from "./useBranchContext";
 
 // ─── Query Keys ───────────────────────────────────────────────────────────────
 
 export const REPORTS_KEYS = {
-  sales: (params?: ReportParams) => ["reports", "sales", params] as const,
-  vat: (params?: ReportParams) => ["reports", "vat", params] as const,
-  staff: (params?: ReportParams) => ["reports", "staff", params] as const,
-  stock: (params?: ReportParams) => ["reports", "stock", params] as const,
-  branches: (params?: ReportParams) => ["reports", "branches", params] as const,
-  payments: (params?: ReportParams) => ["reports", "payments", params] as const,
-  products: (params?: ReportParams) => ["reports", "products", params] as const,
-  categories: (params?: ReportParams) => ["reports", "categories", params] as const,
-  insurance: (params?: ReportParams) => ["reports", "insurance", params] as const,
-  movements: (params?: ReportParams) => ["reports", "movements", params] as const,
-  asOf: (params?: ReportParams) => ["reports", "as_of", params] as const,
-  orders: (params?: ReportParams) => ["reports", "orders", params] as const,
-  profits: (params?: ReportParams) => ["reports", "profits", params] as const,
+  sales: (params?: ReportParams, branchKey?: string) => ["reports", "sales", branchKey, params] as const,
+  vat: (params?: ReportParams, branchKey?: string) => ["reports", "vat", branchKey, params] as const,
+  staff: (params?: ReportParams, branchKey?: string) => ["reports", "staff", branchKey, params] as const,
+  stock: (params?: ReportParams, branchKey?: string) => ["reports", "stock", branchKey, params] as const,
+  branches: (params?: ReportParams, branchKey?: string) => ["reports", "branches", branchKey, params] as const,
+  payments: (params?: ReportParams, branchKey?: string) => ["reports", "payments", branchKey, params] as const,
+  products: (params?: ReportParams, branchKey?: string) => ["reports", "products", branchKey, params] as const,
+  categories: (params?: ReportParams, branchKey?: string) => ["reports", "categories", branchKey, params] as const,
+  insurance: (params?: ReportParams, branchKey?: string) => ["reports", "insurance", branchKey, params] as const,
+  movements: (params?: ReportParams, branchKey?: string) => ["reports", "movements", branchKey, params] as const,
+  asOf: (params?: ReportParams, branchKey?: string) => ["reports", "as_of", branchKey, params] as const,
+  orders: (params?: ReportParams, branchKey?: string) => ["reports", "orders", branchKey, params] as const,
+  profits: (params?: ReportParams, branchKey?: string) => ["reports", "profits", branchKey, params] as const,
+  commissions: (params?: ReportParams, branchKey?: string) => ["reports", "commissions", branchKey, params] as const,
 };
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
@@ -25,8 +27,9 @@ export const REPORTS_KEYS = {
  * Get sales report
  */
 export function useSalesReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.sales(params),
+    queryKey: REPORTS_KEYS.sales(params, branchKey),
     queryFn: () => reportsService.getSalesReport(params),
   });
 }
@@ -35,8 +38,9 @@ export function useSalesReport(params?: ReportParams) {
  * Get VAT report
  */
 export function useVATReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.vat(params),
+    queryKey: REPORTS_KEYS.vat(params, branchKey),
     queryFn: () => reportsService.getVATReport(params),
   });
 }
@@ -45,8 +49,9 @@ export function useVATReport(params?: ReportParams) {
  * Get staff performance report
  */
 export function useStaffReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.staff(params),
+    queryKey: REPORTS_KEYS.staff(params, branchKey),
     queryFn: () => reportsService.getStaffReport(params),
   });
 }
@@ -55,8 +60,9 @@ export function useStaffReport(params?: ReportParams) {
  * Get stock report
  */
 export function useStockReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.stock(params),
+    queryKey: REPORTS_KEYS.stock(params, branchKey),
     queryFn: () => reportsService.getStockReport(params),
   });
 }
@@ -65,8 +71,9 @@ export function useStockReport(params?: ReportParams) {
  * Get branches performance report
  */
 export function useBranchesReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.branches(params),
+    queryKey: REPORTS_KEYS.branches(params, branchKey),
     queryFn: () => reportsService.getBranchesReport(params),
   });
 }
@@ -75,8 +82,9 @@ export function useBranchesReport(params?: ReportParams) {
  * Get payments report
  */
 export function usePaymentsReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.payments(params),
+    queryKey: REPORTS_KEYS.payments(params, branchKey),
     queryFn: () => reportsService.getPaymentsReport(params),
   });
 }
@@ -85,8 +93,9 @@ export function usePaymentsReport(params?: ReportParams) {
  * Get products performance report
  */
 export function useProductsReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.products(params),
+    queryKey: REPORTS_KEYS.products(params, branchKey),
     queryFn: () => reportsService.getProductsReport(params),
   });
 }
@@ -95,8 +104,9 @@ export function useProductsReport(params?: ReportParams) {
  * Get categories performance report
  */
 export function useCategoriesReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.categories(params),
+    queryKey: REPORTS_KEYS.categories(params, branchKey),
     queryFn: () => reportsService.getCategoriesReport(params),
   });
 }
@@ -105,8 +115,9 @@ export function useCategoriesReport(params?: ReportParams) {
  * Get insurance claims report
  */
 export function useInsuranceReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.insurance(params),
+    queryKey: REPORTS_KEYS.insurance(params, branchKey),
     queryFn: () => reportsService.getInsuranceReport(params),
   });
 }
@@ -115,8 +126,9 @@ export function useInsuranceReport(params?: ReportParams) {
  * Get stock movements report
  */
 export function useMovementsReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.movements(params),
+    queryKey: REPORTS_KEYS.movements(params, branchKey),
     queryFn: () => reportsService.getMovementsReport(params),
   });
 }
@@ -125,8 +137,9 @@ export function useMovementsReport(params?: ReportParams) {
  * Get inventory as of date report
  */
 export function useAsOfReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.asOf(params),
+    queryKey: REPORTS_KEYS.asOf(params, branchKey),
     queryFn: () => reportsService.getAsOfReport(params),
   });
 }
@@ -135,8 +148,9 @@ export function useAsOfReport(params?: ReportParams) {
  * Get orders report
  */
 export function useOrdersReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.orders(params),
+    queryKey: REPORTS_KEYS.orders(params, branchKey),
     queryFn: () => reportsService.getOrdersReport(params),
   });
 }
@@ -145,8 +159,22 @@ export function useOrdersReport(params?: ReportParams) {
  * Get profits and margins report
  */
 export function useProfitsReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
   return useQuery({
-    queryKey: REPORTS_KEYS.profits(params),
+    queryKey: REPORTS_KEYS.profits(params, branchKey),
     queryFn: () => reportsService.getProfitsReport(params),
+  });
+}
+
+/**
+ * Get commissions report (requires reports.profit permission).
+ * Pass `undefined` as params to disable the query (user lacks permission).
+ */
+export function useCommissionsReport(params?: ReportParams) {
+  const branchKey = useBranchContextKey();
+  return useQuery({
+    queryKey: REPORTS_KEYS.commissions(params, branchKey),
+    queryFn:  () => reportsService.getCommissionsReport(params),
+    enabled:  params !== undefined,
   });
 }

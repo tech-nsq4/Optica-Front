@@ -1,4 +1,5 @@
 import type { Customer } from "../customersData";
+import { isOnOrAfterToday, businessDateKey, timeZoneForApiValue } from "@/shared/utils/date";
 
 export const formatDate = (dateStr: string | null | undefined): string | undefined => {
   if (!dateStr) return undefined;
@@ -8,6 +9,7 @@ export const formatDate = (dateStr: string | null | undefined): string | undefin
       year: "numeric",
       month: "long",
       day: "numeric",
+      timeZone: timeZoneForApiValue(dateStr),
     });
   } catch {
     return undefined;
@@ -19,13 +21,14 @@ export const calculateLateDays = (
 ): number | undefined => {
   if (!nextExamAt) return undefined;
   try {
-    const nextDate = new Date(nextExamAt);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    nextDate.setHours(0, 0, 0, 0);
-
+    const key = businessDateKey(nextExamAt);
+    if (!key) return undefined;
+    const todayKey = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Riyadh",
+      year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
     const diffDays = Math.floor(
-      (today.getTime() - nextDate.getTime()) / (1000 * 60 * 60 * 24)
+      (Date.parse(`${todayKey}T00:00:00Z`) - Date.parse(`${key}T00:00:00Z`)) / 86_400_000
     );
     return diffDays > 0 ? diffDays : undefined;
   } catch {
@@ -69,7 +72,7 @@ export const transformCustomer = (
           expiryDate: customer.insurance.expires_at,
           status:
             customer.insurance.expires_at &&
-            new Date(customer.insurance.expires_at) > new Date()
+            isOnOrAfterToday(customer.insurance.expires_at)
               ? ("ساري" as const)
               : ("منتهية" as const),
         }

@@ -1,5 +1,6 @@
 import { X, Clock, ShoppingCart, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { BUSINESS_TIMEZONE } from "@/shared/utils/date";
 import { usePOSProducts, useDeleteHold } from "@/admin/hooks/usePOS";
 import type { SaleHold } from "@/admin/services/pos.service";
 import type { CartItem } from "../POSPage";
@@ -8,7 +9,7 @@ interface Props {
   holds: SaleHold[];
   branchId: number;
   onClose: () => void;
-  onRestore: (items: CartItem[]) => void;
+  onRestore: (items: CartItem[], draft: SaleHold["payload"]["order"], salespersonId: number | null) => void;
 }
 
 export function PendingModal({ holds, branchId, onClose, onRestore }: Props) {
@@ -25,7 +26,7 @@ export function PendingModal({ holds, branchId, onClose, onRestore }: Props) {
       })
       .filter((item): item is CartItem => item !== null);
     
-    onRestore(items);
+    onRestore(items, hold.payload.order ?? null, hold.payload.salesperson_id ?? null);
     // Delete the hold after restoring
     deleteHold.mutate(hold.id);
   }
@@ -90,6 +91,7 @@ export function PendingModal({ holds, branchId, onClose, onRestore }: Props) {
                           {itemCount} قطعة · {new Date(hold.created_at).toLocaleString("ar-SA", {
                             dateStyle: "short",
                             timeStyle: "short",
+                            timeZone: BUSINESS_TIMEZONE,
                           })}
                         </p>
                       </div>

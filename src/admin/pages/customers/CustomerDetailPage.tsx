@@ -2,6 +2,7 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { ChevronLeft, Loader2, Monitor, Eye, Calendar, Pencil } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { isOnOrAfterToday } from "@/shared/utils/date";
 import { SHADOW, type Customer } from "./customersData";
 import { CustomerSidebar } from "./components/CustomerSidebar";
 import { RxCard } from "./components/RxCard";
@@ -83,7 +84,9 @@ export function CustomerDetailPage() {
       ceiling:      apiCustomer.insurance.optical_cap,
       usedThisYear: 0,
       expiryDate:   apiCustomer.insurance.expires_at,
-      status:       new Date(apiCustomer.insurance.expires_at) > new Date() ? "ساري" : "منتهية",
+      status:       isOnOrAfterToday(apiCustomer.insurance.expires_at)
+        ? "ساري"
+        : "منتهية",
     } : undefined,
   };
 

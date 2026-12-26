@@ -1,3 +1,5 @@
+import { businessDaysFromToday, timeZoneForApiValue } from "@/shared/utils/date";
+
 export function text(v: unknown): string {
   if (v == null) return "";
   if (typeof v === "string") return v;
@@ -34,6 +36,14 @@ const ORDER_TEXT_KEYS = [
   "dueLabel",
   "createdDate",
   "pd",
+  "lensType",
+  "tint",
+  "pdRight",
+  "pdLeft",
+  "segRight",
+  "segLeft",
+  "segHeight",
+  "frameSource",
   "time",
 ];
 
@@ -47,13 +57,8 @@ function textFields(obj: unknown, keys: string[]): unknown {
 // ─── Date helpers ────────────────────────────────────────────────────────────
 
 function daysUntil(dateStr: string | null | undefined): number | null {
-  if (!dateStr) return null;
-  const due = new Date(dateStr);
-  if (Number.isNaN(due.getTime())) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  due.setHours(0, 0, 0, 0);
-  return Math.round((due.getTime() - today.getTime()) / 86_400_000);
+  // مقارنة بتاريخ الرياض: due_at تاريخ بس (YYYY-MM-DD) واليوم الحالي يوم الرياض
+  return businessDaysFromToday(dateStr);
 }
 
 function formatDueDate(dateStr: string | null | undefined): string {
@@ -70,6 +75,7 @@ function formatDueDate(dateStr: string | null | undefined): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: timeZoneForApiValue(dateStr),
   });
 }
 
@@ -77,7 +83,12 @@ function formatCreatedDate(iso: unknown): string {
   if (typeof iso !== "string") return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString("ar-SA", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: timeZoneForApiValue(iso),
+  });
 }
 
 // ─── Items → frame / lens ────────────────────────────────────────────────────
@@ -180,6 +191,23 @@ export function normalizeOrder<T extends object>(order: T): T {
   if ("insurance_share" in out) out.insurance = out.insurance_share;
   if ("lab_ref" in out && out.labRef == null) out.labRef = out.lab_ref;
   if ("lab_note" in out && out.labNote == null) out.labNote = out.lab_note;
+
+  // ── حقول طلب التصنيع الجديدة (نوع العدسة، الطلاءات، القياسات، مصدر الإطار) ──
+  // الأسماء بتتعرض من الطلب نفسه لأنها محفوظة وقت البيع حتى لو الاختيار اتغيّر بعدها
+  if ("lens_type" in out) out.lensType = text(out.lens_type);
+  if (Array.isArray(out.coatings)) {
+    out.coatingNames = (out.coatings as unknown[])
+      .map(c => (c && typeof c === "object" ? text((c as Record<string, unknown>).name) : text(c)))
+      .filter(Boolean);
+  }
+  if ("tint" in out) out.tint = text(out.tint);
+  if ("pd_right" in out) out.pdRight = text(out.pd_right);
+  if ("pd_left" in out) out.pdLeft = text(out.pd_left);
+  if ("seg_height_right" in out) out.segRight = text(out.seg_height_right);
+  if ("seg_height_left" in out) out.segLeft = text(out.seg_height_left);
+  // ارتفاع التركيب القديم (نص واحد) لسه بيرجع للطلبات القديمة
+  if ("seg_height" in out && typeof out.seg_height === "string") out.segHeight = out.seg_height;
+  if ("frame_source" in out) out.frameSource = out.frame_source;
   if (out.number != null && out.id != null && typeof out.id === "number") {
     out.displayId = out.number;
   }
@@ -189,6 +217,9 @@ export function normalizeOrder<T extends object>(order: T): T {
     out.lensModel = "";
   }
   mapItems(out);
+
+  // عرض سريع للوحات/الجداول: نوع العدسة المحفوظ على الطلب
+  if (out.lensType && !out.lensModel) out.lensModel = out.lensType;
 
   if (out.invoice && typeof out.invoice === "object") {
     out.invoiceRef = text((out.invoice as Record<string, unknown>).number);
@@ -206,6 +237,14 @@ export function normalizeOrder<T extends object>(order: T): T {
   }
 
   if (out.customer != null) {
+    if (
+      typeof out.customer === "object" &&
+      out.customer !== null &&
+      "id" in out.customer &&
+      out.customer_id == null
+    ) {
+      out.customer_id = (out.customer as { id?: unknown }).id;
+    }
     out.customer = customerName(out.customer);
   }
 
@@ -228,13 +267,14 @@ export function normalizeOrder<T extends object>(order: T): T {
     }
 
     if (p.pd != null) out.pd = text(p.pd);
-    else if (p.pd_far != null) out.pd = text(p.pd_far);
+    else if (p.pd_far != null) out.pd = `${text(p.pd_far)} مم`;
+    if (p.pd_od != null) out.prescriptionPdRight = text(p.pd_od);
+    if (p.pd_os != null) out.prescriptionPdLeft = text(p.pd_os);
     
     if (p.type != null) out.rxType = text(p.type);
+    if (p.type_label != null) out.prescriptionTypeLabel = text(p.type_label);
     if (p.examiner != null) out.doctor = text(p.examiner);
-    if (p.examined_at != null && !out.createdDate) {
-      out.createdDate = formatCreatedDate(p.examined_at);
-    }
+    if (p.examined_at != null) out.prescriptionExaminedAt = formatCreatedDate(p.examined_at);
   } else if (!Array.isArray(out.rx)) {
     out.rx = [];
   }

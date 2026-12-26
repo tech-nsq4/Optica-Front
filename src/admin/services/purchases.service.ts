@@ -25,10 +25,47 @@ export interface PurchaseLine {
   sku: string;
   name: string;
   qty: number;
+  returned_qty?: number;
+  returnable_qty?: number;
   unit_cost: number; // هللات
   subtotal: number;  // هللات
   vat: number;       // هللات
   total: number;     // هللات
+}
+
+export type RefundMethod = "cash" | "transfer" | "cheque";
+
+export interface PurchaseReturnLine {
+  id: number;
+  purchase_line_id: number;
+  product_id: number;
+  product_name: string;
+  sku: string;
+  qty: number;
+  net: number | null;
+  vat: number | null;
+  avg_cost: number | null;
+}
+
+export interface PurchaseReturn {
+  id: number;
+  number: string;
+  return_date: string;
+  purchase: { id: number; number: string; supplier_invoice_no: string | null };
+  supplier: { id: number; name: string; vat_number: string | null };
+  branch: PurchaseBranch;
+  pieces_count: number;
+  subtotal: number | null;
+  vat: number | null;
+  total: number | null;
+  stock_cost: number | null;
+  refund_amount: number | null;
+  refund_method: RefundMethod | null;
+  refund_reference: string | null;
+  reason: string | null;
+  lines: PurchaseReturnLine[];
+  created_by: { id: number; name: string };
+  created_at: string;
 }
 
 export interface PurchasePayment {
@@ -67,6 +104,43 @@ export interface PurchaseInvoice {
   updated_at: string;
   lines?: PurchaseLine[];
   payments?: PurchasePayment[];
+  returned?: number | null;
+  remaining?: number | null;
+  supplier_credit?: number | null;
+  returns?: Array<Pick<PurchaseReturn, "id" | "number" | "return_date" | "pieces_count" | "total" | "refund_amount">>;
+}
+
+export interface CreatePurchaseReturnPayload {
+  return_date?: string;
+  reason?: string;
+  lines: Array<{ purchase_line_id: number; qty: number }>;
+  refund?: { amount: number; method: RefundMethod; reference?: string };
+}
+
+export interface PurchaseReturnResponse {
+  message: string;
+  data: { return: PurchaseReturn; purchase?: PurchaseInvoice };
+}
+
+export interface PurchaseReturnsListResponse {
+  message: string;
+  data: { returns: PurchaseReturn[] };
+  meta: { current_page: number; per_page: number; total: number; last_page: number };
+}
+
+export interface PurchaseReturnDetailResponse {
+  message: string;
+  data: { return: PurchaseReturn };
+}
+
+export interface PurchaseReturnsListParams {
+  supplier_id?: number;
+  branch_id?: number | null;
+  purchase_invoice_id?: number;
+  from?: string;
+  to?: string;
+  per_page?: number;
+  page?: number;
 }
 
 export interface PurchaseKPIs {
@@ -116,6 +190,33 @@ export interface PurchaseLinePayload {
   product_id: number;
   qty: number;
   unit_cost: number; // هللات
+}
+
+export interface PurchaseLinesParseRow {
+  row: number;
+  sku: string | null;
+  barcode: string | null;
+  name: string | null;
+  qty: number | null;
+  unit_cost: number | null;
+  product: { id: number; sku: string; name: string } | null;
+  errors: string[];
+}
+
+export interface PurchaseLinesParseResponse {
+  message: string;
+  data: {
+    file_name: string;
+    rows: PurchaseLinesParseRow[];
+    lines: PurchaseLinePayload[];
+    summary: {
+      total_rows: number;
+      valid_rows: number;
+      error_rows: number;
+      total_qty: number;
+      subtotal: number;
+    };
+  };
 }
 
 export interface PurchasePaymentPayload {
@@ -170,6 +271,17 @@ function buildQuery(params: Record<string, unknown>): string {
 }
 
 export const purchasesService = {
+  /** POST /subscriber/purchases/lines/parse — parses only; it never saves a purchase. */
+  parseLinesFile: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return api.post<PurchaseLinesParseResponse>("subscriber/purchases/lines/parse", body);
+  },
+
+  /** GET /subscriber/purchases/lines/template.csv */
+  downloadLinesTemplate: () =>
+    api.getBlob("subscriber/purchases/lines/template.csv"),
+
   /**
    * GET /subscriber/purchases
    * Query: status, branch_id, q, per_page
@@ -220,4 +332,15 @@ export const purchasesService = {
    */
   addPayment: (id: number, payload: AddPaymentPayload) =>
     api.post<PurchaseDetailResponse>(`subscriber/purchases/${id}/payments`, payload),
+
+  createReturn: (purchaseId: number, payload: CreatePurchaseReturnPayload) =>
+    api.post<PurchaseReturnResponse>(`subscriber/purchases/${purchaseId}/returns`, payload),
+
+  listReturns: (params: PurchaseReturnsListParams = {}) =>
+    api.get<PurchaseReturnsListResponse>(
+      `subscriber/purchase-returns${buildQuery(params as Record<string, unknown>)}`,
+    ),
+
+  getReturn: (id: number) =>
+    api.get<PurchaseReturnDetailResponse>(`subscriber/purchase-returns/${id}`),
 };

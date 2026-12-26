@@ -1,8 +1,6 @@
 import { Search, X, Loader2, RefreshCw, ChevronDown } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 
-const SHADOW = "rgba(53, 55, 81, 0.06) 0px 6px 24px 0px";
-
 interface ClaimsFiltersProps {
   search: string;
   setSearch: (val: string) => void;
@@ -25,17 +23,17 @@ export function ClaimsFilters({
   insurersLoading,
 }: ClaimsFiltersProps) {
   return (
-    <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
       {/* Left: send drafts */}
-      <button className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+      <button className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-indigo-200 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200">
         <RefreshCw className="h-4 w-4 text-slate-400" />
         إرسال المسودات
       </button>
 
       {/* Right: search + company filter */}
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2 sm:justify-end">
         {/* Search */}
-        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 w-64 focus-within:border-indigo-300 focus-within:bg-white transition">
+        <div className="flex min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 transition focus-within:border-indigo-300 focus-within:bg-white sm:max-w-sm">
           <input
             type="text"
             value={search}
@@ -59,7 +57,7 @@ export function ClaimsFilters({
         <div className="relative">
           <button
             onClick={() => setShowCompDrop(!showCompDrop)}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-indigo-200 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200"
           >
             {insurersLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -74,8 +72,7 @@ export function ClaimsFilters({
           </button>
           {showCompDrop && (
             <div
-              className="absolute top-full left-0 z-20 mt-1 w-48 rounded-xl border border-slate-100 bg-white py-1"
-              style={{ boxShadow: SHADOW }}
+              className="absolute left-0 top-full z-20 mt-1 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg shadow-slate-900/10"
             >
               {companies.map(c => (
                 <button

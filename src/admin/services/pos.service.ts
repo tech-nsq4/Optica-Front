@@ -1,4 +1,5 @@
 import { api } from "@/shared/services/api";
+import { todayBusinessDateKey } from "@/shared/utils/date";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -75,19 +76,45 @@ export interface SalePayment {
   meta?: { provider?: string };
 }
 
+export type FrameSource = "store" | "customer";
+export type DepositPct = 25 | 50 | 75 | 100;
+
 export interface LabOrder {
   lab_id: number;
   due_at: string;
-  deposit_pct: number;
-  lens_type?: string;
-  coatings?: string[];
+  deposit_pct: DepositPct;
+  prescription_id?: number | null;
+  lens_type_id?: number | null;
+  coating_ids?: number[];
   tint?: string | null;
-  pd_right?: string | null;
-  pd_left?: string | null;
-  seg_height_right?: string | null;
-  seg_height_left?: string | null;
-  frame_source?: "shop" | "customer";
-  notes?: string | null;
+  pd_right?: number | null;
+  pd_left?: number | null;
+  seg_height_right?: number | null;
+  seg_height_left?: number | null;
+  frame_source?: FrameSource | null;
+  lab_note?: string | null;
+  lab_ref?: string | null;
+}
+
+/**
+ * قيم فورم طلب التصنيع زي ما هي في الواجهة (نصوص للقياسات).
+ * بتتحفظ جوه payload السلة المعلّقة وترجع عند الاسترجاع.
+ */
+export interface LabOrderFormSnapshot {
+  made_to_order: boolean;
+  prescription_id: number | null;
+  lab_id: number | null;
+  due_at: string;
+  deposit_pct: DepositPct;
+  lens_type_id: number | null;
+  coating_ids: number[];
+  tint: string;
+  pd_right: string;
+  pd_left: string;
+  seg_height_right: string;
+  seg_height_left: string;
+  frame_source: FrameSource;
+  lab_note: string;
 }
 
 export interface SalePayload {
@@ -99,6 +126,7 @@ export interface SalePayload {
   lines: SaleLine[];
   discount?: number;
   insurance_share?: number;
+  salesperson_id?: number | null;
   payments: SalePayment[];
   order?: LabOrder | null;
   idempotency_key: string;
@@ -134,6 +162,8 @@ export interface SaleHold {
     lines: { product_id: number; qty: number }[];
     discount: number;
     insurance_share: number;
+    salesperson_id?: number | null;
+    order?: LabOrderFormSnapshot | null;
   };
   created_at: string;
   updated_at: string;
@@ -157,6 +187,27 @@ export interface CreateHoldPayload {
     lines: { product_id: number; qty: number }[];
     discount: number;
     insurance_share: number;
+    salesperson_id?: number | null;
+    order?: LabOrderFormSnapshot | null;
+  };
+}
+
+// ─── Sellers ──────────────────────────────────────────────────────────────────
+
+export interface PosSeller {
+  id: number;
+  name: string;
+  title: string | null;
+  role: string | null;
+  is_current_user: boolean;
+}
+
+export interface PosSellerResponse {
+  message: string;
+  data: {
+    branch_id: number;
+    default_salesperson_id: number;
+    sellers: PosSeller[];
   };
 }
 
@@ -171,9 +222,8 @@ function mapInsurance(raw: any): POSCustomer["insurance"] {
   const expiry: string = (raw.expiry_date ?? raw.expires_at ?? "").split("T")[0];
   const startsAt: string | null = raw.starts_at ? String(raw.starts_at).split("T")[0] : null;
 
-  // تاريخ اليوم بالتوقيت المحلي (YYYY-MM-DD)
-  const d = new Date();
-  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  // تاريخ اليوم بتوقيت الرياض (YYYY-MM-DD) — نفس تعريف السيرفر لسريان الوثيقة
+  const today = todayBusinessDateKey();
 
   // الوثيقة بدون تاريخ انتهاء تعتبر غير سارية (زي الباك)
   const notExpired = !!expiry && expiry >= today;
@@ -240,6 +290,12 @@ export const posService = {
   /** GET /subscriber/sales/holds */
   holds: (branch_id: number) =>
     api.get<SaleHoldsResponse>(`subscriber/sales/holds?branch_id=${branch_id}`),
+
+  /** GET /subscriber/pos/sellers */
+  sellers: (branch_id?: number) => {
+    const qs = branch_id ? `?branch_id=${branch_id}` : "";
+    return api.get<PosSellerResponse>(`subscriber/pos/sellers${qs}`);
+  },
 
   /** POST /subscriber/sales/holds */
   createHold: (payload: CreateHoldPayload) =>

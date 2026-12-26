@@ -1,3 +1,5 @@
+import { BUSINESS_TIMEZONE, timeZoneForApiValue, todayBusinessDateKey } from "@/shared/utils/date";
+
 /**
  * Format amount from halalas to riyals
  * @param halalas Amount in halalas
@@ -29,7 +31,7 @@ export function parseMoneyToHalalas(value: string): number {
  * Get today's date in Riyadh timezone (YYYY-MM-DD)
  */
 export function todayRiyadh(): string {
-  return new Date().toISOString().split("T")[0];
+  return todayBusinessDateKey();
 }
 
 /**
@@ -45,6 +47,7 @@ export function formatDate(dateStr: string | null, _format?: unknown): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: timeZoneForApiValue(dateStr),
   }).format(date);
 }
 
@@ -60,5 +63,6 @@ export function formatDateTime(dateStr: string | null): string {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: BUSINESS_TIMEZONE,
   }).format(date);
 }

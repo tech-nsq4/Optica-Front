@@ -1,10 +1,9 @@
 import type { CategoriesReportData } from "@/admin/services/reports.service";
+import { fmt, SHADOW } from "./helpers";
 
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
-function formatAmount(halalas: number): string {
-  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
+
+
 
 export function CategoriesTab({ data }: { data: CategoriesReportData }) {
   return (
@@ -21,7 +20,7 @@ export function CategoriesTab({ data }: { data: CategoriesReportData }) {
             <li key={cat.category_id}>
               <div className="mb-2 flex items-center justify-between gap-3">
                 <span className="text-sm font-medium text-slate-800">{cat.name}</span>
-                <span className="text-sm font-semibold text-slate-900">{formatAmount(cat.taxable)} ر.س</span>
+                <span className="text-sm font-semibold text-slate-900">{fmt(cat.taxable)} ر.س</span>
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">

@@ -14,8 +14,10 @@ import {
   PurchasePaymentsCard,
   PurchaseTotalsCard,
   PaymentModal,
+  PurchaseReturnsCard,
 } from "./components/detail";
 import { parseApiError } from "./helpers/errors";
+import { PurchaseReturnModal } from "./components/detail/PurchaseReturnModal";
 
 export function PurchaseDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -25,7 +27,6 @@ export function PurchaseDetailPage() {
   const canView = useHasPermission("purchases.view");
   const canPay = useHasPermission("purchases.pay");
 
-  // لا نرسل الطلب لو المستخدم ليس لديه صلاحية العرض
   const { data, isLoading, isError } = usePurchase(
     canView ? purchaseId : undefined
   );
@@ -33,6 +34,7 @@ export function PurchaseDetailPage() {
   const postMut = usePostPurchase();
 
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showReturnModal, setShowReturnModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -124,6 +126,7 @@ export function PurchaseDetailPage() {
         onDelete={handleDelete}
         onPost={handlePost}
         onAddPayment={() => setShowPaymentModal(true)}
+        onReturn={() => setShowReturnModal(true)}
       />
 
       {/* Action error */}
@@ -132,6 +135,8 @@ export function PurchaseDetailPage() {
           {actionError}
         </div>
       )}
+
+      <PurchaseReturnsCard purchase={purchase} />
 
       {/* Body grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -158,6 +163,13 @@ export function PurchaseDetailPage() {
           purchaseId={purchase.id}
           balanceDue={purchase.balance_due}
           onClose={() => setShowPaymentModal(false)}
+        />
+      )}
+      {showReturnModal && (
+        <PurchaseReturnModal
+          purchase={purchase}
+          onClose={() => setShowReturnModal(false)}
+          onSuccess={() => setShowReturnModal(false)}
         />
       )}
     </div>

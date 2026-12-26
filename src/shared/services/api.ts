@@ -19,28 +19,83 @@ class NetworkError extends Error {
   }
 }
 
+// ─── 409 Branch Selection Handler (قابل للتسجيل من الـ store) ────────────────
+
+type BranchSelectionHandler = (session: unknown) => void;
+let _on409: BranchSelectionHandler | null = null;
+type BranchAccessErrorHandler = () => void;
+let _onBranch403: BranchAccessErrorHandler | null = null;
+
+export function registerBranchSelectionHandler(handler: BranchSelectionHandler) {
+  _on409 = handler;
+}
+
+export function registerBranchAccessErrorHandler(handler: BranchAccessErrorHandler) {
+  _onBranch403 = handler;
+}
+
+type ErrorBody = {
+  message?: string;
+  code?: string;
+  errors?: Record<string, string[] | string>;
+  data?: { branch_session?: unknown };
+};
+
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
-    let message = res.statusText;
-    let validationErrors: Record<string, string[]> | undefined;
+    let body: ErrorBody | undefined;
     try {
-      const body = await res.json();
-      if (body?.errors && typeof body.errors === "object") {
-        validationErrors = body.errors as Record<string, string[]>;
-        const firstField = Object.keys(body.errors)[0];
-        const first = body.errors[firstField];
-        message = Array.isArray(first) ? first[0] : String(first);
-      } else {
-        message = body?.message ?? message;
-      }
+      body = (await res.json()) as ErrorBody;
     } catch {
-      // keep statusText
+      // الرد مش JSON، هنستخدم statusText
     }
+
+    let message = body?.message ?? res.statusText;
+    let validationErrors: Record<string, string[]> | undefined;
+
+    if (body?.errors && typeof body.errors === "object") {
+      validationErrors = body.errors as Record<string, string[]>;
+      const first = Object.values(body.errors)[0];
+      if (first) message = Array.isArray(first) ? first[0] : String(first);
+    }
+
+    const errorFields = Object.keys(body?.errors ?? {});
+    const isBranchFieldError = errorFields.some((field) => /^branch(?:_id)?$/i.test(field));
+    if (res.status === 422) {
+      if (errorFields.some((field) => /^branch_id$/i.test(field))) {
+        message = "الفرع المحدد غير صالح أو غير تابع للمنشأة.";
+      } else if (errorFields.some((field) => /^branch$/i.test(field))) {
+        message = "الفرع المحدد غير صالح.";
+      }
+    }
+
+    // 409 branch_selection_required — نطلّع الـ session ونفوّض للـ handler
+    if (res.status === 409 && body?.code === "branch_selection_required") {
+      _on409?.(body.data?.branch_session);
+    }
+    const errorText = [body?.message, ...Object.values(body?.errors ?? {}).flatMap((value) =>
+      Array.isArray(value) ? value : [value]
+    )].filter(Boolean).join(" ").toLowerCase();
+    const unknownCostMatch = errorText.match(/set the cost of the old stock of\s+([^\s.,]+)\s+first\.?/i);
+    if (res.status === 422 && unknownCostMatch) {
+      window.dispatchEvent(new CustomEvent("opticflow:unknown-stock-cost", {
+        detail: { sku: unknownCostMatch[1] },
+      }));
+    }
+    const mentionsBranch = /branch|فرع/.test(errorText);
+    const mentionsAccess = /access|permission|authorized|صلاحية|مصرح|وصول/.test(errorText);
+    if (res.status === 403 && (isBranchFieldError || (mentionsBranch && mentionsAccess))) {
+      _onBranch403?.();
+    }
+
     const err = new ApiError(res.status, res.statusText, message);
     if (validationErrors) err.errors = validationErrors;
     throw err;
   }
-  return res.json() as Promise<T>;
+
+  // 204 أو body فاضي
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 function getTokenForPath(path: string): string | null {
@@ -66,31 +121,30 @@ const AUTH_SKIP_PATHS = [
   "public/areas",
 ];
 
-function defaultHeaders(path: string, extra?: HeadersInit): HeadersInit {
+function defaultHeaders(path: string, extra?: HeadersInit, body?: BodyInit | null): Headers {
   const skipAuth = AUTH_SKIP_PATHS.some((p) => path.includes(p));
   const token = skipAuth ? null : getTokenForPath(path);
-  return {
+  const headers = new Headers({
     "Content-Type": "application/json",
     Accept: "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(extra as Record<string, string>),
-  };
+  });
+  new Headers(extra).forEach((value, key) => headers.set(key, value));
+
+  // The browser must add the multipart boundary for FormData requests.
+  if (typeof FormData !== "undefined" && body instanceof FormData) {
+    headers.delete("Content-Type");
+  }
+
+  return headers;
 }
 
-// طلب موحد: بيحوّل أخطاء الشبكة/CORS لـ NetworkError
-async function request<T>(
-  method: string,
-  path: string,
-  body?: unknown,
-  init?: RequestInit
-): Promise<T> {
-  let res: Response;
+// كل الطلبات بتعدي من هنا: بيحوّل أخطاء الشبكة/CORS لـ NetworkError
+async function send(path: string, init: RequestInit): Promise<Response> {
   try {
-    res = await fetch(`${BASE_URL}${path}`, {
-      method,
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    return await fetch(`${BASE_URL}${path}`, {
       ...init,
-      headers: defaultHeaders(path, init?.headers),
+      headers: defaultHeaders(path, init.headers, init.body),
     });
   } catch (err) {
     if (err instanceof TypeError) {
@@ -98,6 +152,26 @@ async function request<T>(
     }
     throw err;
   }
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  init?: RequestInit
+): Promise<T> {
+  const res = await send(path, {
+    method,
+    ...(body !== undefined
+      ? {
+          body:
+            typeof FormData !== "undefined" && body instanceof FormData
+              ? body
+              : JSON.stringify(body),
+        }
+      : {}),
+    ...init,
+  });
   return handleResponse<T>(res);
 }
 
@@ -109,18 +183,18 @@ export const api = {
   delete: <T>(path: string, init?: RequestInit) => request<T>("DELETE", path, undefined, init),
 
   getBlob: async (path: string, init?: RequestInit): Promise<Blob> => {
-    let res: Response;
-    try {
-      res = await fetch(`${BASE_URL}${path}`, {
-        method: "GET",
-        ...init,
-        headers: defaultHeaders(path, init?.headers),
-      });
-    } catch (err) {
-      if (err instanceof TypeError) throw new NetworkError("فشل الاتصال بالخادم.");
-      throw err;
-    }
-    if (!res.ok) throw new ApiError(res.status, res.statusText, "Download failed");
+    const res = await send(path, { method: "GET", ...init });
+    if (!res.ok) await handleResponse(res);
+    return res.blob();
+  },
+
+  postBlob: async (path: string, body: unknown, init?: RequestInit): Promise<Blob> => {
+    const res = await send(path, {
+      method: "POST",
+      body: JSON.stringify(body),
+      ...init,
+    });
+    if (!res.ok) await handleResponse(res);
     return res.blob();
   },
 };

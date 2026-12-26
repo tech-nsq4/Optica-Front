@@ -1,22 +1,23 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useCreateProviderSettlement } from "@/admin/hooks/useTreasury";
-import { useBranchContext } from "@/admin/hooks/useBranchContext";
+import { useEffectiveBranchContext as useBranchContext } from "@/admin/hooks/useBranchContext";
+import { todayBusinessDateKey } from "@/shared/utils/date";
 import type { TreasuryProvider } from "@/admin/services/treasury.service";
 
 export function CreateSettlementDialog({
+  lockedUntil,
   onClose,
   onSuccess,
 }: {
+  lockedUntil: string;
   onClose: () => void;
   onSuccess: () => void;
 }) {
   const branchId = useBranchContext();
   const createMut = useCreateProviderSettlement();
 
-  const [settleDate, setSettleDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  const [settleDate, setSettleDate] = useState(todayBusinessDateKey());
   const [provider, setProvider] = useState<TreasuryProvider>("تمارا");
   const [gross, setGross] = useState("0.00");
   const [fee, setFee] = useState("0.00");
@@ -34,6 +35,7 @@ export function CreateSettlementDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!branchId) return;
+    if (lockedUntil && settleDate <= lockedUntil && !window.confirm(`تاريخ التسوية ${settleDate} يقع داخل الفترة المقفولة حتى ${lockedUntil}. السيرفر قد يرفض التسجيل. هل تريد المتابعة؟`)) return;
 
     const grossHalalas = Math.round(parseFloat(gross || "0") * 100);
     const feeHalalas = Math.round(parseFloat(fee || "0") * 100);

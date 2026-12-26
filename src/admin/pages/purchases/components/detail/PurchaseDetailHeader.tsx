@@ -1,5 +1,6 @@
 ﻿import { ArrowLeft, Edit, Trash2, CheckCircle, DollarSign } from "lucide-react";
 import { Link } from "react-router-dom";
+import { RotateCcw } from "lucide-react";
 import { useHasPermission } from "@/admin/hooks/usePermissions";
 import { StatusBadge } from "../StatusBadge";
 import type { PurchaseInvoice } from "@/admin/services/purchases.service";
@@ -17,6 +18,7 @@ export function PurchaseDetailHeader({
   onDelete,
   onPost,
   onAddPayment,
+  onReturn,
 }: {
   purchase: PurchaseInvoice;
   isDeleting: boolean;
@@ -24,6 +26,7 @@ export function PurchaseDetailHeader({
   onDelete: () => void;
   onPost: () => void;
   onAddPayment: () => void;
+  onReturn: () => void;
 }) {
   const canManage = useHasPermission("purchases.manage");
   const canPay = useHasPermission("purchases.pay");
@@ -39,6 +42,8 @@ export function PurchaseDetailHeader({
     purchase.status !== "paid" &&
     purchase.status !== "void" &&
     canPay;
+  const canReturn = canManage && purchase.posted_at != null && purchase.status !== "void" &&
+    (purchase.lines ?? []).some((line) => (line.returnable_qty ?? line.qty - (line.returned_qty ?? 0)) > 0);
 
   return (
     <div
@@ -68,6 +73,11 @@ export function PurchaseDetailHeader({
 
         {/* Actions */}
         <div className="flex items-center gap-2">
+          {canReturn && (
+            <button type="button" onClick={onReturn} className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 hover:bg-amber-100 transition">
+              <RotateCcw className="h-4 w-4" /> مرتجع للمورد
+            </button>
+          )}
           {canAddPayment && (
             <button
               onClick={onAddPayment}

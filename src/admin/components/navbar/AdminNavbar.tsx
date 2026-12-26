@@ -4,7 +4,6 @@ import { useAppStore } from "@/shared/store/useAppStore";
 import { useTheme } from "@/shared/hooks/useTheme";
 import { DROPDOWN_SHADOW, ICON_BUTTON, FOCUS_RING } from "@/shared/lib/ui";
 import { useAdminLogout } from "@/admin/hooks/useAdminAuth";
-import { useAdminBranches } from "@/admin/hooks/useBranches";
 import { NavSearch } from "./NavSearch";
 import { NavBranchSelector } from "./NavBranchSelector";
 import { NavUserMenu } from "./NavUserMenu";
@@ -16,15 +15,9 @@ interface AdminNavbarProps {
 export function AdminNavbar({ onMobileMenuClick }: AdminNavbarProps) {
   const adminUser = useAppStore((s) => s.adminUser);
   const { logout, loggingOut } = useAdminLogout();
-  const { data: branchesData, isError } = useAdminBranches();
   const { dark, toggle: toggleTheme } = useTheme();
 
   const [showUser, setShowUser] = useState(false);
-
-  // The branch selector is hidden when the user lacks permission (403) or there are no branches.
-  const branches = branchesData?.data.branches ?? [];
-  const canViewBranches = !isError && branches.length > 0;
-  const selectedBranch = branches[0]; // TODO: read from store once branch switching is supported
 
   const closeUser = useCallback(() => setShowUser(false), []);
   const toggleUser = useCallback(() => setShowUser((v) => !v), []);
@@ -46,8 +39,7 @@ export function AdminNavbar({ onMobileMenuClick }: AdminNavbarProps) {
         </button>
 
         <NavSearch />
-
-        {canViewBranches && <NavBranchSelector selectedBranch={selectedBranch} />}
+        <NavBranchSelector />
       </div>
 
       {/* End: theme + user */}

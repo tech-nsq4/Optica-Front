@@ -1,16 +1,5 @@
 import type { AsOfReportData } from "@/admin/services/reports.service";
-
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
-
-function formatAmount(halalas: number | null): string {
-  if (halalas === null) return "—";
-  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function formatNumber(n: number): string {
-  return n.toLocaleString("ar-SA");
-}
-
+import { fmt, fmtN, SHADOW } from "./helpers";
 export function AsOfTab({ data }: { data: AsOfReportData }) {
   const totalValue = data.as_of.reduce((sum, item) => sum + item.cost_value, 0);
   const totalItems = data.as_of.reduce((sum, item) => sum + item.stock, 0);
@@ -22,17 +11,22 @@ export function AsOfTab({ data }: { data: AsOfReportData }) {
         <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-slate-500 mb-1">قيمة المخزون الإجمالية</p>
           <p className="text-2xl font-bold text-indigo-600">
-            {formatAmount(totalValue)} <span className="text-sm">ر.س</span>
+            {fmt(totalValue)} <span className="text-sm">ر.س</span>
           </p>
         </div>
         <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-slate-500 mb-1">إجمالي الكمية</p>
-          <p className="text-2xl font-bold text-slate-900">{formatNumber(totalItems)}</p>
+          <p className="text-2xl font-bold text-slate-900">{fmtN(totalItems)}</p>
         </div>
         <div className="rounded-xl bg-white p-5 border border-slate-100" style={{ boxShadow: SHADOW }}>
           <p className="text-xs text-slate-500 mb-1">تاريخ الجرد</p>
           <p className="text-2xl font-bold text-slate-900">
-            {new Date(data.as_of_date).toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric" })}
+          {new Date(data.as_of_date).toLocaleDateString("ar-SA", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            timeZone: "UTC",
+          })}
           </p>
         </div>
       </div>
@@ -72,14 +66,14 @@ export function AsOfTab({ data }: { data: AsOfReportData }) {
                           نفد
                         </span>
                       ) : (
-                        <span className="font-semibold text-slate-900">{formatNumber(item.stock)}</span>
+                        <span className="font-semibold text-slate-900">{fmtN(item.stock)}</span>
                       )}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-700 text-right">
-                      {formatAmount(item.unit_cost)} {item.unit_cost !== null ? "ر.س" : ""}
+                      {fmt(item.unit_cost)} {item.unit_cost !== null ? "ر.س" : ""}
                     </td>
                     <td className="px-6 py-4 text-sm font-semibold text-indigo-600 text-right">
-                      {formatAmount(item.cost_value)} ر.س
+                      {fmt(item.cost_value)} ر.س
                     </td>
                   </tr>
                 ))}
@@ -91,3 +85,4 @@ export function AsOfTab({ data }: { data: AsOfReportData }) {
     </div>
   );
 }
+

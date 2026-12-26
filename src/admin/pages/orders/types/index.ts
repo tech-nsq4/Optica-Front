@@ -61,6 +61,23 @@ export interface GlassesOrder {
   createdDate: string;
   doctor: string;
   pd: string;
+  prescriptionExaminedAt?: string;
+  prescriptionTypeLabel?: string;
+  prescriptionPdRight?: string;
+  prescriptionPdLeft?: string;
+  /** نوع العدسة المحفوظ وقت البيع (اسم نصي من الطلب نفسه) */
+  lensType?: string;
+  /** أسماء الطلاءات المحفوظة وقت البيع */
+  coatingNames?: string[];
+  tint?: string;
+  pdRight?: string;
+  pdLeft?: string;
+  segRight?: string;
+  segLeft?: string;
+  /** ارتفاع التركيب القديم (نص واحد) للطلبات القديمة */
+  segHeight?: string;
+  /** store = من المحل، customer = إطار العميل */
+  frameSource?: string;
   rx: RxRow[];
   frame: OrderFrame;
   lens: OrderLens;

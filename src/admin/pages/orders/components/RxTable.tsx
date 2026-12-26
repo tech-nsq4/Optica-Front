@@ -1,5 +1,5 @@
 ﻿import { ChevronLeft, Eye } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { SHADOW, type GlassesOrder } from "..";
 
 interface RxTableProps {
@@ -15,14 +15,19 @@ const RX_TYPE_LABELS: Record<string, string> = {
 };
 
 export function RxTable({ order }: RxTableProps) {
+  const navigate = useNavigate();
   const rx = order.rx ?? [];
   const rxType = (order as any).rxType as string | undefined;
-  
-  // محاولة استخراج prescription_id من مصادر مختلفة
-  const prescriptionId = 
-    (order as any).prescription_id ?? 
-    (order as any).prescription?.id ?? 
-    (order as any).prescriptionId ?? 
+
+  const prescriptionId =
+    (order as any).prescription_id ??
+    (order as any).prescription?.id ??
+    (order as any).prescriptionId ??
+    null;
+
+  const customerId =
+    (order as any).customer_id ??
+    (order as any).customer?.id ??
     null;
 
   return (
@@ -49,7 +54,7 @@ export function RxTable({ order }: RxTableProps) {
         {rxType && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">
             <Eye className="h-3 w-3" />
-            {RX_TYPE_LABELS[rxType] || rxType}
+            {order.prescriptionTypeLabel || RX_TYPE_LABELS[rxType] || rxType}
           </span>
         )}
       </div>
@@ -94,15 +99,24 @@ export function RxTable({ order }: RxTableProps) {
       
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
         <div className="flex items-center gap-2">
-          <span>PD: <bdi className="font-semibold text-slate-600">{order.pd || "—"}</bdi></span>
+          <span>
+            PD: <bdi className="font-semibold text-slate-600">{order.pd || "—"}</bdi>
+            {(order.prescriptionPdRight || order.prescriptionPdLeft) && (
+              <span className="ms-1">
+                ({order.prescriptionPdRight || "—"} / {order.prescriptionPdLeft || "—"})
+              </span>
+            )}
+          </span>
           <span className="text-slate-300">·</span>
           <span className="font-medium text-slate-600">{order.doctor || "—"}</span>
           <span className="text-slate-300">·</span>
-          <span>{order.createdDate || "—"}</span>
+          <span>{order.prescriptionExaminedAt || order.createdDate || "—"}</span>
         </div>
         <button
           type="button"
-          className="text-xs text-indigo-500 hover:text-indigo-600 transition cursor-pointer flex items-center gap-1"
+          onClick={() => customerId && navigate(`/customers/${customerId}`)}
+          disabled={!customerId}
+          className="text-xs text-indigo-500 hover:text-indigo-600 transition cursor-pointer flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           ملف العميل <ChevronLeft className="h-3 w-3" />
         </button>

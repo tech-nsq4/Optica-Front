@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { normalizePhone } from "@/shared/lib/utils";
+import { isOnOrAfterToday } from "@/shared/utils/date";
 import { customersService } from "@/admin/services/customers.service";
 
 export function useCustomerForm() {
@@ -64,7 +65,7 @@ export function useCustomerForm() {
     };
   }, [phone]);
 
-  const insuranceExpired = expiresAt ? new Date(expiresAt) < new Date() : false;
+  const insuranceExpired = expiresAt ? !isOnOrAfterToday(expiresAt) : false;
   const insDisabled = !insurerId;
 
   return {

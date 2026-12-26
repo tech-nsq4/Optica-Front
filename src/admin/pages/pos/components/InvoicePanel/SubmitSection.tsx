@@ -16,11 +16,14 @@ interface Props {
   needsCustomerForInsurance: boolean;
   insuranceExpired: boolean;
   insuranceExceedsCap: boolean;
+  /** رسالة مشكلة مرجع السداد (مدى/تحويل) أو null */
+  referenceIssue: string | null;
 }
 
 export function SubmitSection({
   disabled, isPending, isError, error, onSubmit, amount, missingInfo, b2bMissing,
   labOrderMissing, insuranceError, needsCustomerForInsurance, insuranceExpired, insuranceExceedsCap,
+  referenceIssue,
 }: Props) {
   const hint = insuranceError
     ? needsCustomerForInsurance
@@ -36,6 +39,8 @@ export function SubmitSection({
     ? "أدخل العميل ورقم فحص النظر لطلبات العدسات"
     : b2bMissing
     ? "الفاتورة الضريبية تتطلب اختيار عميل"
+    : referenceIssue
+    ? referenceIssue
     : null;
 
   const errorData = error?.response?.data ?? error?.data ?? error?.body ?? error;
@@ -55,7 +60,7 @@ export function SubmitSection({
         <p
           className={
             "flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-semibold " +
-            (insuranceError ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700")
+            (insuranceError || referenceIssue ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700")
           }
         >
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />

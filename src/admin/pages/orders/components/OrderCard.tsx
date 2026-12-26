@@ -2,7 +2,7 @@
 import { cn } from "@/shared/lib/utils";
 import { Clock, ChevronLeft } from "lucide-react";
 import { useUpdateOrderStage } from "@/admin/hooks/useOrders";
-import { SHADOW, FRAME_IMAGES, type GlassesOrder, type OrderStatus } from "..";
+import { SHADOW, FRAME_IMAGES, frameSourceLabel, type GlassesOrder, type OrderStatus } from "..";
 import { customerName, localToApiStage, moneyFromHalalas } from "..";
 
 interface Props {
@@ -64,9 +64,19 @@ export function OrderCard({ order, status, onMove }: Props) {
       <div className="text-right">
         <p className="text-xs text-slate-500 leading-snug">
           {order.brand}
-          {order.lensModel ? <span className="text-slate-400"> · {order.lensModel}</span> : null}
+          {order.lensType ? <span className="text-slate-400"> · {order.lensType}</span> : null}
+          {order.lensModel && order.lensModel !== order.lensType ? (
+            <span className="text-slate-400"> · {order.lensModel}</span>
+          ) : null}
         </p>
-        <p className="text-[11px] text-slate-400">{order.power} · {order.lab}</p>
+        <p className="text-[11px] text-slate-400">
+          {[order.power, order.lab].filter(Boolean).join(" · ")}
+        </p>
+        {frameSourceLabel(order.frameSource) && (
+          <span className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
+            {frameSourceLabel(order.frameSource)}
+          </span>
+        )}
       </div>
 
       <div className="flex items-center justify-between pt-1 border-t border-slate-100">

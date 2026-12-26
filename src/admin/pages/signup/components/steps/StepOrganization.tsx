@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, CheckCircle2, Circle, Loader2, XCircle } from "lucide-react";
 import { Field, ErrorMsg, SubmitButton, BackButton, Select } from "../primitives";
-import { inputCls, inputBaseCls, inputToneCls } from "../../constants";
+import { inputBaseCls, inputToneCls } from "../../constants";
 import { useCities, useAreas } from "@/admin/hooks/useCities";
 
 interface SubmitValues {
@@ -35,7 +35,7 @@ const SLUG_ICON = {
   taken: <XCircle className="h-4 w-4 text-red-500" />,
 };
 
-function validate(name: string, slug: string, cr: string, vat: string, cityId: number | null, branches: string, slugStatus: string): Errs {
+function validate(name: string, slug: string, cr: string, vat: string, _cityId: number | null, branches: string, slugStatus: string): Errs {
   const errs: Errs = {};
 
   if (!name.trim()) errs.name = "اسم المنشأة مطلوب";
@@ -50,7 +50,8 @@ function validate(name: string, slug: string, cr: string, vat: string, cityId: n
 
   if (vat.trim() && !/^3\d{13}3$/.test(vat.trim())) errs.vat = "الرقم الضريبي يجب أن يبدأ وينتهي بـ 3 ويكون 15 رقماً";
 
-  if (!cityId) errs.city = "اختيار المدينة مطلوب";
+  // المدينة اختيارية مؤقتاً — الـ endpoint غير متاح حالياً
+  // if (!cityId) errs.city = "اختيار المدينة مطلوب";
 
   const b = Number(branches);
   if (!branches || isNaN(b) || b < 1) errs.branches = "عدد الأفرع يجب أن يكون 1 على الأقل";

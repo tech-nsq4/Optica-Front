@@ -7,6 +7,7 @@ import { usePermissions } from "@/admin/hooks/usePermissions";
 import { adminSidebarGroups } from "./adminSidebarData";
 import { SidebarNavItem } from "./SidebarNavItem";
 import { SIDEBAR_TONES } from "./sidebarTones";
+import { useAppStore } from "@/shared/store/useAppStore";
 
 interface Props {
   onNavigate?: () => void;
@@ -18,19 +19,25 @@ function isPathActive(pathname: string, path: string) {
 
 export function SidebarNav({ onNavigate }: Props) {
   const permissions = usePermissions();
+  const adminUser = useAppStore((state) => state.adminUser);
+  const branchSession = useAppStore((state) => state.branchSession);
   const { pathname } = useLocation();
 
   // Manual open/close choices made by the user. Anything not in here uses the default.
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
 
   const hasWildcard = permissions.includes("*");
+  const hasAllBranches = adminUser?.role?.is_owner === true || branchSession?.all_branches === true || branchSession?.is_system_admin === true;
 
   // Keep only the items the user is allowed to see, and drop empty groups
   const groups = adminSidebarGroups
     .map((group) => ({
       ...group,
       items: group.items.filter(
-        (item) => hasWildcard || !item.permission || permissions.includes(item.permission)
+        (item) =>
+          (hasWildcard || ((!item.permission || permissions.includes(item.permission)) &&
+            (!item.permissions || item.permissions.every((permission) => permissions.includes(permission)))))
+          && (!item.requiresAllBranches || hasAllBranches)
       ),
     }))
     .filter((group) => group.items.length > 0);

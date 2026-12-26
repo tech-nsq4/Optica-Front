@@ -1,5 +1,6 @@
 import { Ban } from "lucide-react";
 import type { ProviderSettlement } from "@/admin/services/treasury.service";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 
 const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
@@ -18,6 +19,7 @@ function formatDate(dateStr: string): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: timeZoneForApiValue(dateStr),
   }).format(new Date(dateStr));
 }
 

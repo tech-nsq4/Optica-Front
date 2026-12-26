@@ -19,12 +19,12 @@ function toDateOnly(dateTimeOrDate: string | null | undefined): string {
   return dateTimeOrDate.split("T")[0];
 }
 
-// تاريخ اليوم بالتوقيت المحلي بصيغة YYYY-MM-DD
+// تاريخ اليوم بتوقيت الرياض بصيغة YYYY-MM-DD
 function todayLocal(): string {
-  const d = new Date();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Riyadh",
+    year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
 }
 
 type ApiError = {

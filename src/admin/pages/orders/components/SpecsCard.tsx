@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { SHADOW, FRAME_IMAGES, type GlassesOrder } from "..";
+import { SHADOW, FRAME_IMAGES, frameSourceLabel, type GlassesOrder } from "..";
 
 interface SpecsCardProps {
   order: GlassesOrder;
@@ -8,6 +8,23 @@ interface SpecsCardProps {
 export function SpecsCard({ order }: SpecsCardProps) {
   const frameImg = FRAME_IMAGES[order.frame?.imageKey] ?? FRAME_IMAGES["rect"];
   const lensImg = FRAME_IMAGES["round"];
+
+  const frameSourceText =
+    frameSourceLabel(order.frameSource) || order.frame?.source || "";
+
+  const segRight = order.segRight ?? order.segHeight ?? "";
+  const segLeft = order.segLeft ?? (order.segHeight && !order.segRight ? order.segHeight : "");
+
+  const measurements: string[] = [];
+  if (order.pdRight) measurements.push(`PD يمين ${order.pdRight}`);
+  if (order.pdLeft) measurements.push(`PD يسار ${order.pdLeft}`);
+  if (segRight) measurements.push(`ارتفاع يمين ${segRight}`);
+  if (segLeft) measurements.push(`ارتفاع يسار ${segLeft}`);
+
+  const coatingText =
+    order.coatingNames && order.coatingNames.length > 0
+      ? order.coatingNames.join(" · ")
+      : order.lens?.coating;
 
   const rows: { label: string; value: ReactNode }[] = [
     {
@@ -24,7 +41,9 @@ export function SpecsCard({ order }: SpecsCardProps) {
               {order.frame?.brand} {order.frame?.model}
             </p>
             <p className="text-[11px] text-slate-400">
-              {order.frame?.material} · {order.frame?.sku} · {order.frame?.source}
+              {[order.frame?.material, order.frame?.sku, frameSourceText]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           </div>
         </div>
@@ -41,15 +60,28 @@ export function SpecsCard({ order }: SpecsCardProps) {
           />
           <div className="text-right">
             <p className="text-sm font-semibold text-slate-700">
-              {order.lens?.brand} {order.lens?.model}
+              {order.lensType
+                ? order.lensType
+                : `${order.lens?.brand ?? ""} ${order.lens?.model ?? ""}`.trim() || "—"}
             </p>
             <p className="text-[11px] text-slate-400">
-              {order.lens?.qty} · {order.lens?.coating}
+              {[order.lens?.qty, coatingText].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
       ),
     },
+    ...(order.tint
+      ? [{ label: "اللون", value: <p className="text-sm text-slate-600">{order.tint}</p> }]
+      : []),
+    ...(measurements.length > 0
+      ? [
+          {
+            label: "القياسات",
+            value: <p className="text-sm text-slate-600">{measurements.join(" · ")}</p>,
+          },
+        ]
+      : []),
     {
       label: "المعمل",
       value: (

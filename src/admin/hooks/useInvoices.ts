@@ -3,21 +3,21 @@ import {
   invoicesService,
   type InvoicesListParams,
 } from "@/admin/services/invoices.service";
-import { useBranchContext } from "./useBranchContext";
+import { useBranchContext, useBranchContextKey } from "./useBranchContext";
+import { useAppStore } from "@/shared/store/useAppStore";
 
 const BASE_KEY = ["admin", "invoices"] as const;
 
-// ─── Invoice list ─────────────────────────────────────────────────────────────
-
 export function useInvoices(params: InvoicesListParams = {}) {
-  const branchId = useBranchContext();
-  
+  const branchId   = useBranchContext();
+  const branchKey  = useBranchContextKey();
+  const isLoggedIn = !!useAppStore((s) => s.adminToken);
+
   return useQuery({
-    queryKey: [...BASE_KEY, "list", branchId, params],
-    queryFn: () => invoicesService.list({ ...params, branch_id: branchId ?? undefined }),
-    enabled: !!branchId,
+    queryKey: [...BASE_KEY, "list", branchKey, branchId, params],
+    queryFn:  () => invoicesService.list({ ...params, branch_id: branchId }),
+    enabled:  isLoggedIn,
     staleTime: 1000 * 30,
-    placeholderData: (prev) => prev,
   });
 }
 

@@ -1,5 +1,6 @@
 import type { Claim as APIClaim } from "@/admin/services/insurance.types";
 import type { Claim, ClaimStatus } from "../types/claim.types";
+import { BUSINESS_TIMEZONE } from "@/shared/utils/date";
 
 const STATUS_MAP: Record<string, ClaimStatus> = {
   draft: "مسودة",
@@ -35,7 +36,7 @@ function formatRelativeTime(dateStr?: string | null): string {
   if (diffDays === 1) return "أمس";
   if (diffDays < 7) return `منذ ${diffDays} أيام`;
 
-  return `${date.getDate()} ${date.toLocaleString("ar-SA", { month: "long" })}`;
+  return `${date.getDate()} ${date.toLocaleString("ar-SA", { month: "long", timeZone: BUSINESS_TIMEZONE })}`;
 }
 
 export function transformClaim(apiClaim: APIClaim): Claim {

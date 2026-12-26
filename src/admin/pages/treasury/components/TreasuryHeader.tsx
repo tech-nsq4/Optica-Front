@@ -1,4 +1,5 @@
-import { Plus, Calendar, ArrowLeftRight } from "lucide-react";
+import { Plus, Calendar, ArrowLeftRight, LockKeyhole } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
@@ -11,7 +12,10 @@ export function TreasuryHeader({
   onToDateChange,
   onAddEntryClick,
   onAddSettlementClick,
+  onLockPeriodClick,
   canManage,
+  canCardSettle,
+  canLockPeriod,
 }: {
   fromDate: string;
   toDate: string;
@@ -21,7 +25,10 @@ export function TreasuryHeader({
   onToDateChange: (v: string) => void;
   onAddEntryClick: () => void;
   onAddSettlementClick: () => void;
+  onLockPeriodClick: () => void;
   canManage: boolean;
+  canCardSettle: boolean;
+  canLockPeriod: boolean;
 }) {
   return (
     <div
@@ -29,30 +36,47 @@ export function TreasuryHeader({
       style={{ boxShadow: SHADOW }}
     >
       {/* Title and actions */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="relative mb-6 flex min-h-11 items-center justify-end">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 mb-1">الخزينة</h1>
           <p className="text-sm text-slate-500">
             إدارة الحركات النقدية والتسويات المالية
           </p>
         </div>
-        {canManage && (
+        {(canManage || canCardSettle) && (
           <div className="flex items-center gap-2">
-            <button
+            {canManage && <button
               onClick={onAddSettlementClick}
               className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-all"
             >
               <ArrowLeftRight className="h-4 w-4" />
               <span>تسوية مزود</span>
-            </button>
-            <button
+            </button>}
+            {canCardSettle && <Link
+              to="/treasury/card-settlements"
+              className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-all"
+            >
+              <ArrowLeftRight className="h-4 w-4" />
+              <span>تسوية مدى والبطاقات</span>
+            </Link>}
+            {canManage && <button
               onClick={onAddEntryClick}
               className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition-all shadow-sm"
             >
               <Plus className="h-4 w-4" />
               <span>قيد جديد</span>
-            </button>
+            </button>}
           </div>
+        )}
+        {canLockPeriod && (
+          <button
+            type="button"
+            onClick={onLockPeriodClick}
+            className="absolute left-0 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 hover:bg-amber-100 transition-all"
+          >
+            <LockKeyhole className="h-4 w-4" />
+            <span>قفل الفترة</span>
+          </button>
         )}
       </div>
 

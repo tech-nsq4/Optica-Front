@@ -12,12 +12,12 @@ interface RecordPaymentModalProps {
   isPending: boolean;
 }
 
-// تاريخ اليوم بالتوقيت المحلي (مش UTC)
+// تاريخ اليوم بتوقيت الجدار (Riyadh) كـ YYYY-MM-DD عشان الوثيقة تتقارن صح
 function todayLocal(): string {
-  const d = new Date();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Riyadh",
+    year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
 }
 
 export function RecordPaymentModal({

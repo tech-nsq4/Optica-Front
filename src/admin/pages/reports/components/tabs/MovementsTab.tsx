@@ -1,6 +1,6 @@
 import type { MovementsReportData } from "@/admin/services/reports.service";
-
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
+import { fmt, fmtN, SHADOW } from "./helpers";
+import { BUSINESS_TIMEZONE, timeZoneForApiValue } from "@/shared/utils/date";
 
 const TYPE_LABELS: Record<string, string> = {
   sale: "بيع",
@@ -10,23 +10,23 @@ const TYPE_LABELS: Record<string, string> = {
   return: "مرتجع",
 };
 
-function formatAmount(halalas: number | null): string {
-  if (halalas === null) return "—";
-  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function formatNumber(n: number): string {
-  return n.toLocaleString("ar-SA");
-}
-
 function formatDate(isoDate: string): string {
   const date = new Date(isoDate);
-  return date.toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric" });
+  return date.toLocaleDateString("ar-SA", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: timeZoneForApiValue(isoDate),
+  });
 }
 
 function formatTime(isoDate: string): string {
   const date = new Date(isoDate);
-  return date.toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString("ar-SA", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: BUSINESS_TIMEZONE,
+  });
 }
 
 export function MovementsTab({ data }: { data: MovementsReportData }) {
@@ -86,11 +86,11 @@ export function MovementsTab({ data }: { data: MovementsReportData }) {
                       className={`font-semibold ${movement.delta > 0 ? "text-emerald-600" : "text-rose-600"}`}
                     >
                       {movement.delta > 0 ? "+" : ""}
-                      {formatNumber(movement.delta)}
+                      {fmtN(movement.delta)}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-sm text-slate-700 text-right">
-                    {formatAmount(movement.unit_cost)} {movement.unit_cost !== null ? "ر.س" : ""}
+                    {fmt(movement.unit_cost)} {movement.unit_cost !== null ? "ر.س" : ""}
                   </td>
                 </tr>
               ))}
@@ -101,3 +101,4 @@ export function MovementsTab({ data }: { data: MovementsReportData }) {
     </div>
   );
 }
+

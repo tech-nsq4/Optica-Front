@@ -1,6 +1,7 @@
 import { useMemo } from "react";
+import { isOnOrAfterToday } from "@/shared/utils/date";
 import type { CartItem } from "../../../types";
-import type { POSCustomer } from "@/admin/services/pos.service";
+import type { POSCustomer, DepositPct } from "@/admin/services/pos.service";
 import { TAX_OPTIONS, PAY_METHODS } from "../helpers/constants";
 import { toHalalas, isMedicalLens } from "../helpers/utils";
 
@@ -11,7 +12,7 @@ interface CalculationsParams {
   insuranceStr: string;
   distribution: "customer" | "insurance_full" | "shared";
   madeToOrder: boolean;
-  depositPct: 25 | 50 | 75 | 100;
+  depositPct: DepositPct;
   split: boolean;
   splitAmts: Record<string, string>;
   method: string;
@@ -23,10 +24,7 @@ interface CalculationsParams {
  */
 function isInsuranceExpired(expiryDate: string | null | undefined): boolean {
   if (!expiryDate) return true;
-  const expiry = new Date(expiryDate);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return expiry < today;
+  return !isOnOrAfterToday(expiryDate);
 }
 
 export function useInvoiceCalculations(params: CalculationsParams) {
@@ -63,8 +61,11 @@ export function useInvoiceCalculations(params: CalculationsParams) {
     const hasMedicalLenses = cart.some(i => isMedicalLens(i.product));
     const needsLab = madeToOrder || hasMedicalLenses;
     const amountAfterInsurance = Math.max(total - insurance, 0);
+    // العربون: 100% = كامل المستحق، غير كده ceil عشان المجموع يطابق المتوقع على السيرفر
     const customerPays = needsLab
-      ? Math.round(amountAfterInsurance * (depositPct / 100))
+      ? depositPct === 100
+        ? amountAfterInsurance
+        : Math.ceil((amountAfterInsurance * depositPct) / 100)
       : amountAfterInsurance;
 
     const splitSum = PAY_METHODS.reduce((a, m) => a + toHalalas(splitAmts[m.key]), 0);

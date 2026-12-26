@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useHasPermission } from "@/admin/hooks/usePermissions";
 import { useExpense, useDeleteExpense } from "@/admin/hooks/useExpenses";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 
 const CARD = "rounded-xl border border-slate-200 bg-white";
 
@@ -28,6 +29,7 @@ function formatDate(dateStr: string): string {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: timeZoneForApiValue(dateStr),
   }).format(new Date(dateStr));
 }
 

@@ -1,7 +1,11 @@
-import type { SalePayment } from "@/admin/services/pos.service";
+import type {
+  LabOrder,
+  LabOrderFormSnapshot,
+  SalePayment,
+} from "@/admin/services/pos.service";
 import type { PayKey } from "./constants";
 import { PAY_METHODS } from "./constants";
-import { toHalalas, toApiMethod, metaOf } from "./utils";
+import { toHalalas, toApiMethod, metaOf, toNumOrNull } from "./utils";
 
 export function buildPayments(
   split: boolean,
@@ -26,35 +30,49 @@ export function buildPayments(
   }
 }
 
+/**
+ * يبني حمولة order للـ POST /sales من قيم الفورم.
+ * الحقول الاختيارية تبعت null لو المستخدم ما اختارهاش،
+ * و coating_ids الفاضية ما تتبعتش أصلًا.
+ */
 export function buildLabOrder(
-  needsLab: boolean,
-  labId: number | null,
-  dueDate: string,
-  depositPct: 25 | 50 | 75 | 100,
-  lensType: string,
-  coatings: string[],
-  tint: string,
-  pdR: string,
-  pdL: string,
-  segR: string,
-  segL: string,
-  frameSource: "shop" | "customer",
-  labNote: string
-) {
-  if (!needsLab || !labId || !dueDate) return null;
+  snapshot: LabOrderFormSnapshot
+): LabOrder | null {
+  if (!snapshot.made_to_order || !snapshot.lab_id || !snapshot.due_at) return null;
 
   return {
-    lab_id: labId,
-    due_at: dueDate,
-    deposit_pct: depositPct,
-    lens_type: lensType,
-    coatings: coatings.length > 0 ? coatings : undefined,
-    tint: tint || null,
-    pd_right: pdR || null,
-    pd_left: pdL || null,
-    seg_height_right: segR || null,
-    seg_height_left: segL || null,
-    frame_source: frameSource,
-    notes: labNote || null,
+    lab_id: snapshot.lab_id,
+    due_at: snapshot.due_at,
+    deposit_pct: snapshot.deposit_pct,
+    prescription_id: snapshot.prescription_id,
+    lens_type_id: snapshot.lens_type_id ?? null,
+    ...(snapshot.coating_ids.length > 0 ? { coating_ids: snapshot.coating_ids } : {}),
+    tint: snapshot.tint.trim() || null,
+    pd_right: toNumOrNull(snapshot.pd_right),
+    pd_left: toNumOrNull(snapshot.pd_left),
+    seg_height_right: toNumOrNull(snapshot.seg_height_right),
+    seg_height_left: toNumOrNull(snapshot.seg_height_left),
+    frame_source: snapshot.frame_source,
+    lab_note: snapshot.lab_note.trim() || null,
+  };
+}
+
+/** الحالة الافتراضية لفورم طلب التصنيع (تصلح أيضًا للسلال المعلّقة) */
+export function emptyLabOrderSnapshot(): LabOrderFormSnapshot {
+  return {
+    made_to_order: false,
+    prescription_id: null,
+    lab_id: null,
+    due_at: "",
+    deposit_pct: 50,
+    lens_type_id: null,
+    coating_ids: [],
+    tint: "",
+    pd_right: "",
+    pd_left: "",
+    seg_height_right: "",
+    seg_height_left: "",
+    frame_source: "store",
+    lab_note: "",
   };
 }

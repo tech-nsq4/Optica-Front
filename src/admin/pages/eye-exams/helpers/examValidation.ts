@@ -1,3 +1,4 @@
+import { todayBusinessDateKey } from "@/shared/utils/date";
 import type { RxRow } from "../components/RxGrid";
 
 export function validateExamForm(
@@ -78,7 +79,7 @@ export function buildExamPayload(
     examiner_id: examinerId,
     branch_id: branchId,
     type: examType,
-    examined_at: examDate || new Date().toISOString().slice(0, 10),
+    examined_at: examDate || todayBusinessDateKey(),
     status,
     od_sph: od.sph ? parseFloat(od.sph) : null,
     od_cyl: od.cyl ? parseFloat(od.cyl) : null,

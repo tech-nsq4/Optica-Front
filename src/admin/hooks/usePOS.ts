@@ -68,6 +68,16 @@ export function useCreateSale() {
   });
 }
 
+// ─── Sellers ─────────────────────────────────────────────────────────────────
+
+export function usePOSSellers(branchId?: number) {
+  return useQuery({
+    queryKey: ["pos", "sellers", branchId],
+    queryFn:  () => posService.sellers(branchId),
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
 // ─── Holds ────────────────────────────────────────────────────────────────────
 
 export function usePOSHolds(branch_id: number) {

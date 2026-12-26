@@ -5,7 +5,7 @@ import {
   Loader2,
   ShieldCheck,
   Store,
-  Smartphone,
+  User,
   Lock,
   ArrowLeft,
   AlertCircle,
@@ -15,12 +15,12 @@ import { Field } from "./Field";
 import { LOCK_SECONDS } from "../constants";
 
 interface LoginFormProps {
-  onSubmit: (slug: string, phone: string, password: string) => Promise<void>;
+  onSubmit: (slug: string, identifier: string, password: string) => Promise<void>;
   loading: boolean;
   locked: boolean;
   lockLeft: number;
   formError: string | null;
-  fieldErrors: Partial<Record<"slug" | "phone" | "password", string>>;
+  fieldErrors: Partial<Record<"slug" | "identifier" | "password", string>>;
   iconCls: string;
   inputBase: string;
   inputOk: string;
@@ -39,7 +39,7 @@ export function LoginForm({
   inputOk,
   inputBad,
 }: LoginFormProps) {
-  const [phone, setPhone] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [slug, setSlug] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -50,7 +50,7 @@ export function LoginForm({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    await onSubmit(slug, phone, password);
+    await onSubmit(slug, identifier, password);
   }
 
   function onPasswordKey(e: KeyboardEvent<HTMLInputElement>) {
@@ -119,22 +119,25 @@ export function LoginForm({
           )}
         </Field>
 
-        {/* Phone Field */}
-        <Field id="phone" label="رقم الجوال" error={fieldErrors.phone}>
+        {/* Identifier Field — جوال / بريد / اسم مستخدم */}
+        <Field id="identifier" label="الجوال / البريد / اسم المستخدم" error={fieldErrors.identifier}>
           {({ describedBy, invalid }) => (
             <div className="group relative">
-              <Smartphone className={iconCls} aria-hidden="true" />
+              <User className={iconCls} aria-hidden="true" />
               <input
-                id="phone"
+                id="identifier"
                 name="username"
                 dir="ltr"
-                type="tel"
-                inputMode="tel"
+                type="text"
+                inputMode="text"
                 autoComplete="username"
-                maxLength={20}
-                placeholder="05xxxxxxxx"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={80}
+                placeholder="05xxxxxxxx أو user@example.com أو username"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
                 disabled={busy}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}

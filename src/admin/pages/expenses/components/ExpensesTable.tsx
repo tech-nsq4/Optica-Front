@@ -1,5 +1,6 @@
 import { Eye, Loader2 } from "lucide-react";
 import type { Expense } from "@/admin/services/expenses.service";
+import { timeZoneForApiValue } from "@/shared/utils/date";
 
 const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
@@ -12,10 +13,12 @@ function formatAmount(halalas: number): string {
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
+  // expense_date تاريخ بس (YYYY-MM-DD) → تنسيق بتوقيت UTC عشان اليوم ما يتغيرش
   return new Intl.DateTimeFormat("ar-SA", {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: timeZoneForApiValue(dateStr),
   }).format(date);
 }
 

@@ -1,14 +1,11 @@
 import type { StaffReportData } from "@/admin/services/reports.service";
+import { fmt, fmtN, SHADOW } from "./helpers";
 
-const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
-function formatAmount(halalas: number): string {
-  return (halalas / 100).toLocaleString("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
-function formatNumber(n: number): string {
-  return n.toLocaleString("ar-SA");
-}
+
+
+
 
 export function StaffTab({ data }: { data: StaffReportData }) {
   return (
@@ -40,12 +37,12 @@ export function StaffTab({ data }: { data: StaffReportData }) {
                   </div>
                 </td>
                 <td className="px-6 py-4 text-sm text-slate-700">{member.branch}</td>
-                <td className="px-6 py-4 text-sm text-slate-700 text-right">{formatNumber(member.invoice_count)}</td>
-                <td className="px-6 py-4 text-sm font-semibold text-slate-900 text-right">{formatAmount(member.sales_total)} ر.س</td>
+                <td className="px-6 py-4 text-sm text-slate-700 text-right">{fmtN(member.invoice_count)}</td>
+                <td className="px-6 py-4 text-sm font-semibold text-slate-900 text-right">{fmt(member.sales_total)} ر.س</td>
                 <td className="px-6 py-4 text-sm text-right">
                   {member.return_count > 0 ? (
                     <span className="inline-flex items-center rounded-full bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700">
-                      {formatNumber(member.return_count)}
+                      {fmtN(member.return_count)}
                     </span>
                   ) : (
                     <span className="text-slate-400">—</span>

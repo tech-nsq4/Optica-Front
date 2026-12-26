@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Save } from "lucide-react";
+import { FileSpreadsheet, Save } from "lucide-react";
 import { useHasPermission } from "@/admin/hooks/usePermissions";
 import type { Supplier } from "@/admin/services/suppliers.service";
 import type { InventoryProduct } from "@/admin/services/inventory.service";
@@ -10,6 +10,7 @@ import type {
   PaymentMethod,
 } from "@/admin/services/purchases.service";
 import { PurchaseLinesSection } from "./PurchaseLinesSection";
+import { PurchaseLinesImportDialog } from "./PurchaseLinesImportDialog";
 import {
   formatAmount,
   parseMoneyToHalalas,
@@ -57,6 +58,7 @@ export function PurchaseForm({
   const [discount, setDiscount] = useState("0.00");
   const [note, setNote] = useState("");
   const [lines, setLines] = useState<PurchaseLinePayload[]>([]);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   // Payment
   const [includePayment, setIncludePayment] = useState(false);
@@ -302,12 +304,31 @@ export function PurchaseForm({
       </div>
 
       {/* Lines */}
-      <PurchaseLinesSection
-        lines={lines}
-        products={products}
-        onLinesChange={setLines}
-        validationErrors={errors}
-      />
+      <div>
+        <div className="mb-2 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setIsImportOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"
+          >
+            <FileSpreadsheet className="h-4 w-4" /> استيراد السطور من ملف
+          </button>
+        </div>
+        <PurchaseLinesSection
+          lines={lines}
+          products={products}
+          onLinesChange={setLines}
+          validationErrors={errors}
+        />
+      </div>
+      {isImportOpen && (
+        <PurchaseLinesImportDialog
+          onClose={() => setIsImportOpen(false)}
+          onImport={(importedLines, mode) =>
+            setLines((current) => mode === "replace" ? importedLines : [...current, ...importedLines])
+          }
+        />
+      )}
 
       {/* Payment (فقط مع الترحيل ولمن لديه صلاحية purchases.pay) */}
       {status === "posted" && canPay && (

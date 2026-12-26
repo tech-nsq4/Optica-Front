@@ -1,5 +1,6 @@
 import { Loader2, CheckCircle2, XCircle, AlertTriangle, FileCheck } from "lucide-react";
 import type { ImportJob } from "@/admin/services/import.service";
+import { BUSINESS_TIMEZONE } from "@/shared/utils/date";
 
 const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
@@ -132,11 +133,15 @@ export function ImportJobStatus({
               </div>
               <div>
                 <span className="text-slate-500">تاريخ الرفع:</span>{" "}
-                {new Date(job.created_at).toLocaleString("ar-SA")}
+                {new Date(job.created_at).toLocaleString("ar-SA", {
+                  timeZone: BUSINESS_TIMEZONE,
+                })}
               </div>
               <div>
                 <span className="text-slate-500">آخر تحديث:</span>{" "}
-                {new Date(job.updated_at).toLocaleString("ar-SA")}
+                {new Date(job.updated_at).toLocaleString("ar-SA", {
+                  timeZone: BUSINESS_TIMEZONE,
+                })}
               </div>
             </div>
           </div>

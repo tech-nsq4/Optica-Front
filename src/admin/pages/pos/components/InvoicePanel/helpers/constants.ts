@@ -12,21 +12,6 @@ export const PAY_METHODS: { key: PayKey; label: string }[] = [
   { key: "tabby", label: "تابي" },
 ];
 
-export const LENS_TYPES = [
-  "أحادية الرؤية",
-  "ثنائية البؤرة",
-  "تقدمية (بروغريسيف)",
-  "مكتبية / قراءة"
-];
-
-export const COATINGS = [
-  "مضاد للانعكاس",
-  "حماية من الضوء الأزرق",
-  "فوتوكروميك (تتغمق بالشمس)",
-  "مقاوم للخدش",
-  "مستقطب"
-];
-
 export const TAX_OPTIONS = [
   { key: "standard_rated", label: "خاضع للضريبة (15%)", rate: 0.15 },
   { key: "zero_rated", label: "نسبة صفرية (0%)", rate: 0 },

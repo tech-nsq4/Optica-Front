@@ -9,16 +9,24 @@ import { InsurersTab }    from "./components/InsurersTab";
 import { ExaminersTab }   from "./components/ExaminersTab";
 import { IdentityTab }    from "./components/IdentityTab";
 import { SalesTab }       from "./components/SalesTab";
+import { LensOptionsTab } from "./components/LensOptionsTab";
 import { MessagesTab }    from "./components/MessagesTab";
 import { SubscriptionTab } from "./components/SubscriptionTab";
 import { useAppStore } from "@/shared/store/useAppStore";
+import { usePermissions } from "@/admin/hooks/usePermissions";
 
 export function SettingsPage() {
   const [activeTab, setActiveTab] = useState<Tab>("entity");
   const { adminUser } = useAppStore();
+  const permissions = usePermissions();
+  const canManageSettings =
+    permissions.includes("*") || permissions.includes("settings.manage");
 
   const subscriberName = adminUser?.subscriber?.name || "المحل";
   const userRole = adminUser?.role?.name || adminUser?.title || "لوحة تحكم المحل";
+
+  // تبويب العدسات والطلاءات ظاهر بس لمن يملك settings.manage
+  const visibleTabs = TABS.filter(t => !t.requiresSettingsManage || canManageSettings);
 
   return (
     <div className="p-6 w-full" dir="rtl">
@@ -30,7 +38,7 @@ export function SettingsPage() {
         </div>
         <div className="relative flex overflow-x-auto [&::-webkit-scrollbar]:hidden">
           <div className="absolute bottom-0 left-0 right-0 h-px bg-slate-200" />
-          {TABS.map(t => (
+          {visibleTabs.map(t => (
             <button
               key={t.key}
               onClick={() => setActiveTab(t.key)}
@@ -56,6 +64,7 @@ export function SettingsPage() {
       {activeTab === "examiners"    && <ExaminersTab />}
       {activeTab === "identity"     && <IdentityTab />}
       {activeTab === "sales"        && <SalesTab />}
+      {activeTab === "lens"         && canManageSettings && <LensOptionsTab />}
       {activeTab === "messages"     && <MessagesTab />}
       {activeTab === "subscription" && <SubscriptionTab />}
     </div>

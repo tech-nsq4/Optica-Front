@@ -12,6 +12,7 @@ export function useSubmitClaim() {
     onSuccess: () => {
       // تحديث قائمة المطالبات
       qc.invalidateQueries({ queryKey: ["insurance", "claims"] });
+      qc.invalidateQueries({ queryKey: ["insurance", "receivables"] });
     },
   });
 }
@@ -26,6 +27,7 @@ export function useSubmitDrafts() {
     mutationFn: () => insuranceService.submitDrafts(),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["insurance", "claims"] });
+      qc.invalidateQueries({ queryKey: ["insurance", "receivables"] });
     },
   });
 }
@@ -43,6 +45,7 @@ export function useRecordPayment() {
     }) => insuranceService.recordPayment(claimId, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["insurance", "claims"] });
+      qc.invalidateQueries({ queryKey: ["insurance", "receivables"] });
     },
   });
 }
@@ -55,6 +58,7 @@ export function useWriteOff() {
     mutationFn: (claimId: number) => insuranceService.writeOff(claimId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["insurance", "claims"] });
+      qc.invalidateQueries({ queryKey: ["insurance", "receivables"] });
     },
   });
 }

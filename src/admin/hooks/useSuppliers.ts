@@ -7,11 +7,12 @@ import {
 
 const KEY = ["admin", "suppliers"] as const;
 
-export function useSuppliers() {
+export function useSuppliers(enabled = true) {
   return useQuery({
     queryKey: KEY,
     queryFn:  () => suppliersService.list(),
     staleTime: 1000 * 60,
+    enabled,
   });
 }
 

@@ -1,4 +1,5 @@
 import type { PurchaseInvoice } from "@/admin/services/purchases.service";
+import { useHasPermission } from "@/admin/hooks/usePermissions";
 
 const SHADOW = "0 1px 3px 0 rgb(0 0 0 / .06), 0 1px 2px -1px rgb(0 0 0 / .04)";
 
@@ -10,6 +11,7 @@ function formatAmount(halalas: number): string {
 }
 
 export function PurchaseTotalsCard({ purchase }: { purchase: PurchaseInvoice }) {
+  const canViewCost = useHasPermission("inventory.view_cost");
   return (
     <div
       className="rounded-2xl bg-white p-5"
@@ -61,6 +63,24 @@ export function PurchaseTotalsCard({ purchase }: { purchase: PurchaseInvoice }) 
             {formatAmount(purchase.balance_due)} ر.س
           </span>
         </div>
+
+        {canViewCost && purchase.returned != null && (
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-slate-500">إجمالي المرتجعات</span>
+            <span className="text-sm font-semibold text-rose-600 tabular-nums" dir="ltr">
+              {formatAmount(purchase.returned)} ر.س
+            </span>
+          </div>
+        )}
+
+        {canViewCost && purchase.remaining != null && (
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-slate-500">المتبقي بعد المرتجعات</span>
+            <span className="text-sm font-semibold text-slate-700 tabular-nums" dir="ltr">
+              {formatAmount(purchase.remaining)} ر.س
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,91 +1,61 @@
 import { useNavigate } from "react-router-dom";
 import {
-  Plus, Eye, Wallet, Glasses, CalendarCheck, FileCheck2, TrendingUp, TrendingDown, Minus,
+  Plus, Eye, Glasses, CalendarCheck, FileCheck2, TrendingUp, TrendingDown, Minus, ArrowUpLeft,
   type LucideIcon,
 } from "lucide-react";
-import { DASHBOARD_SHADOW } from "./adminDashboardData";
 import { cn } from "@/shared/lib/utils";
 import { CURRENCY, greetingText, focusRing, moneyFromHalalas } from "./shared";
+import { usePermissions } from "@/admin/hooks/usePermissions";
 import type { DashboardData } from "@/admin/services/dashboard.service";
 
-type Tone = "indigo" | "emerald" | "amber" | "slate";
-
-const TONE: Record<Tone, { icon: string; pill: string }> = {
-  indigo:  { icon: "bg-indigo-50 text-indigo-600",   pill: "bg-indigo-50 text-indigo-600" },
-  emerald: { icon: "bg-emerald-50 text-emerald-600", pill: "bg-emerald-50 text-emerald-600" },
-  amber:   { icon: "bg-amber-50 text-amber-600",     pill: "bg-amber-50 text-amber-600" },
-  slate:   { icon: "bg-slate-100 text-slate-500",    pill: "bg-slate-100 text-slate-600" },
+const COMPARISON_LABELS: Record<string, string> = {
+  same_day_last_week: "مقارنة بنفس اليوم الأسبوع الماضي",
+  yesterday:          "مقارنة بالأمس",
+  last_week:          "مقارنة بالأسبوع الماضي",
+  last_month:         "مقارنة بالشهر الماضي",
+  last_year:          "مقارنة بالعام الماضي",
 };
 
-function Delta({ value }: { value: number }) {
-  const dir = value > 0 ? "up" : value < 0 ? "down" : "flat";
-  const Icon = dir === "up" ? TrendingUp : dir === "down" ? TrendingDown : Minus;
-  const color =
-    dir === "up"
-      ? "bg-emerald-50 text-emerald-600"
-      : dir === "down"
-        ? "bg-red-50 text-red-500"
-        : "bg-slate-100 text-slate-500";
-  return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums", color)}>
-      <Icon className="h-3 w-3" aria-hidden="true" />
-      {Math.abs(value)}%
-    </span>
-  );
+function translateLabel(label: string | undefined): string {
+  if (!label) return "";
+  return COMPARISON_LABELS[label] ?? label;
 }
 
 function StatCard({
-  label, value, unit, sub, delta, warn, tone, icon: Icon, onClick,
+  label, value, sub, warn, color, icon: Icon, onClick,
 }: {
   label: string;
-  value: string;
-  unit?: string;
-  sub?: string;
-  delta?: number | null;
+  value: number;
+  sub: string;
   warn?: boolean;
-  tone: Tone;
+  color: string;
   icon: LucideIcon;
   onClick?: () => void;
 }) {
   const Tag = onClick ? "button" : "div";
-  const t = TONE[tone];
-
   return (
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "flex h-full min-h-[168px] flex-col gap-4 rounded-2xl bg-white p-5 text-start ring-1 ring-slate-100",
-        onClick && cn("cursor-pointer transition hover:-translate-y-0.5", focusRing)
+        "relative overflow-hidden rounded-3xl bg-gradient-to-bl p-5 text-start text-white shadow-xl",
+        color,
+        onClick && cn("cursor-pointer transition hover:-translate-y-1 hover:shadow-2xl", focusRing)
       )}
-      style={{ boxShadow: DASHBOARD_SHADOW }}
     >
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-slate-500">{label}</p>
-        <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", t.icon)}>
-          <Icon className="h-5 w-5" aria-hidden="true" />
-        </span>
-      </div>
-
-      <div className="flex items-end gap-2" dir="rtl">
-        <span className="text-4xl font-extrabold leading-none tracking-tight tabular-nums text-slate-800">
-          {value}
-        </span>
-        {unit && <span className="pb-1 text-xs font-semibold text-slate-400">{unit}</span>}
-      </div>
-
-      <div className="mt-auto flex flex-wrap items-center gap-2">
-        {delta != null && <Delta value={delta} />}
-        {sub && (
-          <span
-            className={cn(
-              "truncate rounded-full px-2.5 py-1 text-[11px] font-semibold",
-              warn ? "bg-red-50 text-red-500" : t.pill
-            )}
-          >
-            {sub}
-          </span>
-        )}
+      <Icon className="absolute -bottom-5 -left-4 h-32 w-32 text-white/15" aria-hidden="true" />
+      <div className="relative">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-white/90">{label}</p>
+          {onClick && <ArrowUpLeft className="h-5 w-5 text-white/80" aria-hidden="true" />}
+        </div>
+        <p className="mt-3 text-5xl font-extrabold tabular-nums">{value}</p>
+        <p className={cn(
+          "mt-3 inline-block rounded-full px-3 py-1 text-xs font-bold",
+          warn ? "bg-white text-rose-600" : "bg-black/15"
+        )}>
+          {sub}
+        </p>
       </div>
     </Tag>
   );
@@ -101,104 +71,95 @@ export function DashboardHeader({
   onNewExam: () => void;
 }) {
   const navigate = useNavigate();
+  const permissions = usePermissions();
+  const canSell = permissions.includes("*") || permissions.includes("sales.create");
+  const canExam = permissions.includes("*") || permissions.includes("prescriptions.create");
   const { greeting, kpis } = data;
-  const sales = kpis.sales_today;
-  const totalBranchesAmount = data.branches.reduce((sum, b) => sum + b.total_30d, 0);
-  const orders = kpis.orders;
-  const appts = kpis.appointments_today;
-  const zatca = kpis.zatca;
+  const { sales_today: sales, orders, appointments_today: appts, zatca } = kpis;
+  const total30d = data.branches.reduce((sum, b) => sum + b.total_30d, 0);
+  const change = sales.change_percent;
+  const ChangeIcon = change == null || change === 0 ? Minus : change > 0 ? TrendingUp : TrendingDown;
 
   const dateLabel =
     greeting.date_label ||
     new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
       weekday: "long", day: "numeric", month: "long", year: "numeric",
+      timeZone: "Asia/Riyadh",
     }).format(new Date());
-
-  const salesSub =
-    sales.change_percent != null
-      ? sales.comparison_label
-      : `${greeting.sales_today_count} عملية بيع`;
 
   const apptSub = [
     `${appts.booked} قادمة`,
     `${appts.done} مكتملة`,
     appts.noshow > 0 ? `${appts.noshow} لم يحضر` : null,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join("، ");
 
   return (
-    <section className="space-y-4">
-      <div
-        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white px-5 py-4 ring-1 ring-slate-100"
-        style={{ boxShadow: DASHBOARD_SHADOW }}
-      >
-        <div>
-          <p className="text-xs text-slate-400">{dateLabel}</p>
-          <h1 className="mt-0.5 text-xl font-extrabold text-slate-800">
-            {greetingText()}، {greeting.user_name}
-          </h1>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {greeting.branch_name} · {greeting.sales_today_count} عملية بيع اليوم حتى الآن
-          </p>
+    <section>
+      <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-bl from-indigo-600 via-indigo-900 to-slate-950 px-6 pb-24 pt-7 text-white sm:px-9">
+        <div aria-hidden className="pointer-events-none absolute -left-16 -top-24 h-80 w-80 rounded-full bg-fuchsia-500/30 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-32 right-1/4 h-80 w-80 rounded-full bg-cyan-400/25 blur-3xl" />
+
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">{greetingText()}، {greeting.user_name}</h1>
+            <p className="mt-2 text-sm text-indigo-200">{dateLabel}، {greeting.branch_name}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {canExam && (
+              <button type="button" onClick={onNewExam} className={cn("flex cursor-pointer items-center gap-2 rounded-full bg-white/10 px-5 py-2.5 text-sm font-bold ring-1 ring-white/20 transition hover:bg-white/20", focusRing)}>
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                فحص جديد
+              </button>
+            )}
+            {canSell && (
+              <button type="button" onClick={onNewInvoice} className={cn("flex cursor-pointer items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-indigo-700 shadow-lg transition hover:bg-indigo-50", focusRing)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                فاتورة جديدة
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onNewExam}
-            className={cn(
-              "flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-600 active:scale-95",
-              focusRing
+        <div className="relative mt-8">
+          <p className="text-sm text-indigo-200">إجمالي مبيعات آخر 30 يوماً</p>
+          <p className="mt-1 text-4xl font-extrabold tabular-nums sm:text-6xl">
+            {moneyFromHalalas(total30d)} <span className="text-lg font-semibold text-indigo-200">{CURRENCY}</span>
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span className="rounded-full bg-white/10 px-3 py-1.5">{greeting.sales_today_count} عملية بيع اليوم</span>
+            {change != null && (
+              <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5", change < 0 ? "bg-rose-500/30" : "bg-emerald-400/25")}>
+                <ChangeIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                مبيعات اليوم {Math.abs(change)}% {translateLabel(sales.comparison_label)}
+              </span>
             )}
-          >
-            <Eye className="h-4 w-4" aria-hidden="true" />
-            فحص جديد
-          </button>
-          <button
-            type="button"
-            onClick={onNewInvoice}
-            className={cn(
-              "flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-300/50 transition hover:brightness-110 active:scale-95",
-              focusRing
-            )}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            فاتورة جديدة
-          </button>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="relative -mt-14 grid grid-cols-1 gap-4 px-3 sm:px-6 md:grid-cols-3">
         <StatCard
-          tone="indigo"
-          icon={Wallet}
-          label="إجمالي المبيعات"
-          value={moneyFromHalalas(totalBranchesAmount)}
-          unit={CURRENCY}
-          delta={sales.change_percent}
-          sub={salesSub}
-        />
-        <StatCard
-          tone="emerald"
+          color="from-emerald-500 to-teal-700"
           icon={Glasses}
           label="نظارات قيد التنفيذ"
-          value={String(orders.open)}
+          value={orders.open}
           sub={orders.late > 0 ? `${orders.late} متأخرة` : `${orders.ready} جاهزة للتسليم`}
           warn={orders.late > 0}
           onClick={() => navigate("/orders")}
         />
         <StatCard
-          tone="amber"
+          color="from-amber-500 to-orange-600"
           icon={CalendarCheck}
           label="مواعيد الفحص اليوم"
-          value={String(appts.total)}
+          value={appts.total}
           sub={apptSub}
           onClick={() => navigate("/appointments")}
         />
         <StatCard
-          tone="slate"
+          color="from-violet-500 to-purple-800"
           icon={FileCheck2}
           label="فواتير زاتكا المعلقة"
-          value={String(zatca.pending)}
+          value={zatca.pending}
           sub={zatca.failed > 0 ? `${zatca.failed} مرفوضة` : "لا توجد مرفوضة"}
           warn={zatca.failed > 0}
         />

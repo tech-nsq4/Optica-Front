@@ -19,6 +19,7 @@ export function SidebarNavItem({ label, path, icon: Icon, tone = "indigo", badge
   return (
     <NavLink
       to={path}
+      end={path === "/journal" || path === "/inventory"}
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(

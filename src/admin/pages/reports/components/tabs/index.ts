@@ -11,3 +11,4 @@ export { MovementsTab } from "./MovementsTab";
 export { AsOfTab } from "./AsOfTab";
 export { OrdersTab } from "./OrdersTab";
 export { ProfitsTab } from "./ProfitsTab";
+export { CommissionsTab } from "./CommissionsTab";

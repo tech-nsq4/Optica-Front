@@ -1,23 +1,14 @@
 import type { Appointment } from "../types";
 import type { ApiAppointment } from "@/admin/services/appointments.service";
 import { apiTypeToLocal } from "./appointmentTypeMapping";
-import { todayLocalISO } from "./dates";
+import { splitWallClockDateTime } from "@/shared/utils/date";
 
 function splitStartsAt(a: ApiAppointment): { date: string; time: string } {
   if (a.date && a.time) return { date: a.date, time: a.time.slice(0, 5) };
 
-  const startsAt = a.starts_at ?? "";
-  if (startsAt.includes("T")) {
-    const d  = new Date(startsAt);
-    const hr = String(d.getHours()).padStart(2, "0");
-    const mn = String(d.getMinutes()).padStart(2, "0");
-    return { date: todayLocalISO(d), time: `${hr}:${mn}` };
-  }
-
-  return {
-    date: startsAt.split(" ")[0] ?? "",
-    time: startsAt.split(" ")[1]?.slice(0, 5) ?? "",
-  };
+  // starts_at متخزن بتوقيت الجدار بتوقيت الرياض، فالتاريخ والوقت
+  // في النص الراجع هما بالفعل اللي المستخدم كتبه — بناخدهم حرفيًا.
+  return splitWallClockDateTime(a.starts_at);
 }
 
 export function mapApiAppt(a: ApiAppointment): Appointment {
